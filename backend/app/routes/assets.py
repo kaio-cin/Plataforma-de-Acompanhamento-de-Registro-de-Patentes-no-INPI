@@ -5,7 +5,8 @@ from fastapi import APIRouter, HTTPException, status
 from app.models import Asset
 from app.routes.deps import CurrentUser, DbSession, NitUser
 from app.schemas.asset import AssetCreate, AssetRead, AssetUpdate
-from app.services import asset_service
+from app.schemas.timeline import TimelineEntryRead
+from app.services import asset_service, timeline_service
 
 router = APIRouter(prefix="/assets", tags=["Ativos"])
 
@@ -26,6 +27,20 @@ def get_asset(asset_id: int, db: DbSession, user: CurrentUser) -> Asset:
     """Perfil NIT vê qualquer ativo; perfil AUTOR, só os vinculados a ele."""
     try:
         return asset_service.get_asset_for(db, user, asset_id)
+    except asset_service.AssetNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get(
+    "/{asset_id}/timeline",
+    response_model=list[TimelineEntryRead],
+    summary="Linha do tempo do ativo: despachos da RPI (US14)",
+    responses={404: {"description": "Ativo inexistente ou não vinculado ao autor"}},
+)
+def get_timeline(asset_id: int, db: DbSession, user: CurrentUser) -> list[timeline_service.TimelineEntry]:
+    """Do despacho mais novo para o mais antigo. Mesmo acesso do detalhe do ativo."""
+    try:
+        return timeline_service.timeline_for(db, user, asset_id)
     except asset_service.AssetNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
