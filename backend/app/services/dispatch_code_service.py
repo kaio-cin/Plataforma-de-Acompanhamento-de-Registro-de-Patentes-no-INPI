@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.models import AssetType, DispatchCode
 
 
-def _code_order(code: str) -> tuple[tuple[int, int | str], ...]:
+def code_order(code: str) -> tuple[tuple[int, int | str], ...]:
     """Ordem natural dos códigos: "2.1" antes de "10.1", "1.1" antes de "1.1.1" e de "1.2".
 
     Cada parte numérica é comparada como número; uma parte não numérica (não esperada) vai para o fim.
@@ -20,4 +20,4 @@ def list_dispatch_codes(db: Session, asset_type: AssetType | None = None) -> lis
     if asset_type is not None:
         query = query.where(DispatchCode.asset_type == asset_type)
     type_order = {member: index for index, member in enumerate(AssetType)}
-    return sorted(db.scalars(query), key=lambda row: (type_order[row.asset_type], _code_order(row.code)))
+    return sorted(db.scalars(query), key=lambda row: (type_order[row.asset_type], code_order(row.code)))
