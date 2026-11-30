@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Alert, Dispatch, User, UserRole
+from app.models import Alert, Dispatch, DispatchCode, User, UserRole
 from app.services import email_service
 from app.services.alert_message import build_alert_email
 
@@ -27,6 +27,16 @@ def calculate_deadline(publication_date: date, deadline_days: int | None) -> dat
     if deadline_days is None:
         return None
     return publication_date + timedelta(days=deadline_days)
+
+
+def action_and_deadline(code: DispatchCode | None, publication_date: date) -> tuple[bool, date | None]:
+    """Se o despacho exige ação e a data limite, pela regra dos alertas (US13).
+
+    Código fora do glossário (None) é informativo, sem prazo. Só tem prazo o código que exige ação.
+    """
+    requires_action = code is not None and code.requires_action
+    deadline = calculate_deadline(publication_date, code.deadline_days) if requires_action else None
+    return requires_action, deadline
 
 
 def create_alerts_for(db: Session, dispatch: Dispatch) -> list[Alert]:
@@ -52,9 +62,7 @@ def create_alerts_for(db: Session, dispatch: Dispatch) -> list[Alert]:
 
     already_alerted = set(db.scalars(select(Alert.user_id).where(Alert.dispatch_id == dispatch.id)))
 
-    code = dispatch.dispatch_code
-    requires_action = code is not None and code.requires_action
-    deadline = calculate_deadline(dispatch.publication_date, code.deadline_days) if requires_action else None
+    requires_action, deadline = action_and_deadline(dispatch.dispatch_code, dispatch.publication_date)
 
     created = [
         Alert(user=user, dispatch=dispatch, requires_action=requires_action, deadline=deadline)
