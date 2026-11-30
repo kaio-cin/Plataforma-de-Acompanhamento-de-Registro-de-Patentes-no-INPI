@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { ListState } from '../components/ListState'
 import { PageHeader } from '../components/PageHeader'
@@ -8,7 +9,7 @@ import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { Tabs } from '../components/ui/Tabs'
 import { useAlerts } from '../hooks/useAlerts'
-import { ALERT_TABS, countAlertsByTab, deadlineInfo, filterAlerts } from '../utils/alerts'
+import { ALERT_TABS, assetPath, countAlertsByTab, deadlineInfo, filterAlerts } from '../utils/alerts'
 import { formatDate, todayIso } from '../utils/format'
 
 const EMPTY_BY_TAB = {
@@ -108,9 +109,10 @@ export function AlertsPage() {
                     {alert.dispatch_plain_description && (
                       <p className="mt-1 type-body-sm text-ink-muted">{alert.dispatch_plain_description}</p>
                     )}
-                    {/* Quando a rota /ativos/:id existir, o título vira <Link to={assetPath(alert.asset_id)}>. */}
                     <p className="mt-2 type-caption text-ink-muted">
-                      <span className="font-bold text-ink">{alert.asset_title}</span>
+                      <Link to={assetPath(alert.asset_id)} className="font-bold text-primary-ink underline-offset-2 hover:underline">
+                        {alert.asset_title}
+                      </Link>
                       {' · '}
                       <span className="font-mono">{alert.process_number}</span>
                       {' · '}
