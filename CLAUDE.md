@@ -40,6 +40,7 @@ copy .env.example .env          (macOS/Linux: cp)
 python -m app.seed              (python -m app.seed --reset recomeça do zero)
 python -m app.seed_codes        (só os códigos de despacho, sem usuários de teste; serve para produção)
 python -m app.create_user --email E-MAIL --perfil NIT   (cria um usuário real; a senha é pedida no terminal)
+python -m app.seed_demo         (ativos [Demo], despachos e alertas da apresentação; não cria usuários nem envia e-mail; fora do SQLite exige --confirmar-banco NOME)
 uvicorn app.main:app --reload   (API em http://localhost:8000/docs)
 pytest
 ```
