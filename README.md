@@ -28,7 +28,7 @@ Os dois perfis acessam o glossário de despachos, que explica em linguagem simpl
 | Alertas por e-mail | US11 | Pronto: os e-mails saem depois de cada processamento manual que dá certo e no fim de cada execução do agendamento. O Render gratuito bloqueia as portas SMTP 25, 465 e 587 (ver "Publicação") |
 | Alertas no painel | US12 | Pronto: tela com filtros, prazo em destaque, "marcar como lido" e contador na barra superior |
 | Alerta para o autor vinculado | US13 | Pronto |
-| Linha do tempo do ativo | US14 | Em desenvolvimento |
+| Linha do tempo do ativo | US14 | Pronto: no detalhe do ativo, para os dois perfis |
 | Glossário de despachos | apoio à US11 | Pronto: 361 códigos oficiais do INPI e tela para os dois perfis |
 | Banco PostgreSQL para a publicação | — | Pronto; publicação do sistema em preparação |
 
