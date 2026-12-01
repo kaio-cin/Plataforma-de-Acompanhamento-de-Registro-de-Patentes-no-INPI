@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import * as authApi from '../api/auth'
 import { onUnauthorized, tokenStorage } from '../api/client'
+import { resetRpiProcess } from '../api/rpi'
 import { AuthContext } from './AuthContext'
 
 export function AuthProvider({ children }) {
@@ -10,6 +11,8 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     tokenStorage.clear()
+    // O próximo usuário não pode ver o resumo do "Processar agora" do anterior.
+    resetRpiProcess()
     setUser(null)
     setStatus('anonymous')
   }, [])

@@ -17,18 +17,18 @@ Os dois perfis acessam o glossário de despachos, que explica em linguagem simpl
 
 ## Funcionalidades
 
-| Funcionalidade | Histórias | Situação em 28/11/2026 |
+| Funcionalidade | Histórias | Situação em 01/12/2026 |
 |---|---|---|
 | Login e perfis | US01, US02, US03 | Pronto |
 | Cadastro e carteira de ativos | US04, US06, US07 | Pronto |
-| Edição de ativo | US05 | Em desenvolvimento |
-| Coleta da RPI | US08 | Pronto no back-end: download e leitura do XML, rota "Processar agora" (`POST /api/rpi/process`) e agendamento semanal (desligado por padrão no código; ligado na configuração do Render, no `render.yaml`). Falta o botão "Processar agora" na tela |
+| Edição de ativo | US05 | Pronto: só o NIT edita; o detalhe do ativo abre para os dois perfis |
+| Coleta da RPI | US08 | Pronto: download e leitura do XML; "Processar agora" na tela Edições da RPI (rota `POST /api/rpi/process`); agendamento semanal, desligado por padrão no código e ligado na configuração do Render (`render.yaml`) |
 | Cruzamento com os ativos | US09 | Pronto: grava os despachos, liga ao glossário e cria os alertas. É disparado pela rota "Processar agora" e pelo agendamento |
-| Edições da RPI processadas | US10 | Pronto no back-end (`GET /api/rpi/editions`, só NIT). Falta a tela de edições da RPI |
+| Edições da RPI processadas | US10 | Pronto: tela "Edições da RPI" (só NIT) e `GET /api/rpi/editions` |
 | Alertas por e-mail | US11 | Pronto: os e-mails saem depois de cada processamento manual que dá certo e no fim de cada execução do agendamento. O Render gratuito bloqueia as portas SMTP 25, 465 e 587 (ver "Publicação") |
 | Alertas no painel | US12 | Pronto: tela com filtros, prazo em destaque, "marcar como lido" e contador na barra superior |
 | Alerta para o autor vinculado | US13 | Pronto |
-| Linha do tempo do ativo | US14 | Em desenvolvimento |
+| Linha do tempo do ativo | US14 | Pronto: no detalhe do ativo, para os dois perfis |
 | Glossário de despachos | apoio à US11 | Pronto: 361 códigos oficiais do INPI e tela para os dois perfis |
 | Banco PostgreSQL para a publicação | — | Pronto; publicação do sistema em preparação |
 
@@ -106,7 +106,16 @@ No front-end, `VITE_API_URL` aponta para a API (padrão: `http://localhost:8000/
 
 ## Processar a RPI manualmente
 
-Enquanto a tela de edições da RPI não fica pronta, o processamento é disparado pela documentação interativa da API, com um usuário do **NIT**. No computador, o endereço é http://localhost:8000/docs. Na publicação, é `https://ENDEREÇO-DA-API/docs`, mas o processamento no Render ainda não foi testado.
+Só o **NIT** processa a RPI. No menu, abra **Edições da RPI** e clique em **Processar agora**, no alto da página. Pode levar alguns minutos.
+
+- **Sem escolher número**, o botão processa a edição da terça-feira mais recente, pelo horário de Brasília. Se ela já estiver "Processada", é processada de novo, sem repetir despachos nem alertas.
+- **Durante**, a tela avisa que está processando e mostra há quanto tempo. Dá para sair da tela: o processamento continua no servidor.
+- **Ao terminar**, a tela mostra um resumo: despachos da carteira (novos e já registrados) e alertas criados. O bloco "Precisa de conferência" avisa de código fora do glossário, natureza diferente da cadastrada ou número cadastrado em mais de um ativo. Se der erro, a tela mostra a mensagem. A lista é atualizada em seguida.
+- **"Processar de novo"** aparece ao lado da edição só quando ela está em "Erro" ou em "Processando" há mais de 10 minutos (provavelmente interrompida).
+
+A tela não tem campo de número, e o botão "Processar de novo" não aparece em edição "Processada". Use a documentação interativa da API (`/docs`), com um usuário do **NIT**, quando a edição que você quer não for a da terça-feira mais recente e não tiver o botão "Processar de novo" na tela. É o caso de uma edição mais antiga já "Processada" ou de uma que não aparece na lista. No computador, o endereço é http://localhost:8000/docs. Na publicação, é `https://ENDEREÇO-DA-API/docs`. O processamento no Render, pela tela ou pelo `/docs`, ainda não foi testado.
+
+Pelo `/docs`:
 
 1. Abra o `/docs` e clique em **Authorize**, no alto da página.
 2. Em `username`, informe o **e-mail** do usuário NIT e, em `password`, a senha. Deixe os outros campos em branco e clique em **Authorize**. Por padrão, o login vale 8 horas.
@@ -116,9 +125,9 @@ Enquanto a tela de edições da RPI não fica pronta, o processamento é dispara
    - **com número** (`{"number": 2916}`): processa a edição informada. Serve para repetir uma edição ou recuperar uma semana perdida.
 5. Clique em **Execute**. O sistema baixa a RPI do site do INPI, cruza os despachos com os ativos cadastrados e cria os alertas. **Pode levar alguns minutos.**
 
-A resposta mostra a edição e um resumo: despachos lidos, despachos que cruzaram com os ativos, despachos novos e alertas criados. Processar de novo a mesma edição não repete despachos nem alertas. Os e-mails dos alertas saem logo depois, só quando o processamento dá certo.
+No `/docs`, a resposta mostra a edição e um resumo: despachos lidos, despachos que cruzaram com os ativos, despachos novos e alertas criados. Vale para a tela e para o `/docs`: processar de novo a mesma edição não repete despachos nem alertas, e os e-mails dos alertas saem logo depois, só quando o processamento dá certo.
 
-Para ver as edições já registradas, use **GET /api/rpi/editions** (da mais nova para a mais antiga).
+As edições já registradas aparecem na tela Edições da RPI. No `/docs`, use **GET /api/rpi/editions** (da mais nova para a mais antiga).
 
 | Resposta | O que significa |
 |---|---|
@@ -168,7 +177,7 @@ No código, a coleta automática vem desligada, e no desenvolvimento local ela c
 - Cerca de 30 segundos depois que a API sobe, ele faz uma verificação. Ela tenta processar as edições que ainda não estão "Processada", entre a edição da terça mais recente e até 3 edições anteriores, sem voltar antes da edição mais antiga já registrada. Com o banco vazio, só a edição mais recente.
 - No fim de cada execução, o sistema tenta enviar os e-mails dos alertas pendentes.
 
-**Banco novo, sem ativos:** cerca de 30 segundos depois da primeira subida, a verificação pode processar a edição da terça mais recente antes de qualquer ativo ser cadastrado. Nesse caso a edição fica como "Processada", sem despachos, e o agendamento não a repete. Depois de cadastrar os ativos, processe essa edição de novo pelo `/docs`, informando o número dela (veja "Processar a RPI manualmente"). O número aparece em **GET /api/rpi/editions**. O mesmo vale para qualquer ativo cadastrado depois que uma edição já foi processada.
+**Banco novo, sem ativos:** cerca de 30 segundos depois da primeira subida, a verificação pode processar a edição da terça mais recente antes de qualquer ativo ser cadastrado. Nesse caso a edição fica como "Processada", sem despachos, e o agendamento não a repete. Depois de cadastrar os ativos, abra **Edições da RPI** e clique em **Processar agora**: se essa edição ainda for a da terça-feira mais recente, ela é processada de novo. Se já houve outra terça-feira desde então, use o `/docs` com o número da edição (veja "Processar a RPI manualmente"). O número aparece na tela Edições da RPI. O mesmo vale para qualquer ativo cadastrado depois que uma edição já foi processada.
 
 **E-mail na publicação:**
 - O `render.yaml` não define as variáveis `SMTP_*`. Decida como os e-mails serão enviados **antes** do primeiro processamento com ativos reais: os alertas criados enquanto `SMTP_HOST` estiver vazio não recebem e-mail depois.
@@ -214,7 +223,7 @@ Depois do merge na `main`, publique de novo no painel de cada serviço, se ele a
 Consultados na documentação do Render em 28/11/2026:
 - **O banco PostgreSQL gratuito expira 30 dias depois de criado.** Depois disso há 14 dias de tolerância e ele é apagado. Para uso real por mais tempo, antes do vencimento é preciso passar o banco para um plano pago ou para outro serviço de PostgreSQL. Basta trocar a `DATABASE_URL`.
 - A API gratuita "dorme" depois de 15 minutos sem acesso. O primeiro acesso seguinte demora cerca de um minuto.
-- Enquanto a API dorme, nada roda nela: a coleta automática da RPI não acontece nesses períodos. Com a coleta ligada (como no `render.yaml`), quando a API acorda (no primeiro acesso) ou é publicada de novo, a verificação feita cerca de 30 segundos depois da subida tenta processar as edições que ficaram pendentes (veja "Coleta automática da RPI"). Também é possível processar pelo `/docs` (veja "Processar a RPI manualmente").
+- Enquanto a API dorme, nada roda nela: a coleta automática da RPI não acontece nesses períodos. Com a coleta ligada (como no `render.yaml`), quando a API acorda (no primeiro acesso) ou é publicada de novo, a verificação feita cerca de 30 segundos depois da subida tenta processar as edições que ficaram pendentes (veja "Coleta automática da RPI"). Também é possível processar pela tela Edições da RPI ou, para um número específico, pelo `/docs` (veja "Processar a RPI manualmente").
 
 ## Testes
 

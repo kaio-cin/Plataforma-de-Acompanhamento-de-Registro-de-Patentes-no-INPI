@@ -11,6 +11,45 @@ export function formatDate(isoDate) {
   return `${day} ${MONTHS[Number(month) - 1]} ${year}`
 }
 
+// Data e hora em UTC sem fuso, como a API grava ("2026-12-01T14:03:22.123456"); aceita também com "Z".
+const UTC_DATE_TIME = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?Z?$/
+
+/**
+ * Converte data e hora em UTC sem fuso num Date, ou null se for inválida.
+ * Sem o "Z", `new Date()` leria a string no fuso local e erraria a hora.
+ */
+export function parseUtcDateTime(value) {
+  if (typeof value !== 'string') return null
+  const match = UTC_DATE_TIME.exec(value)
+  if (!match) return null
+  const normalized = `${match[1]}:${match[2] ?? '00'}`
+  const date = new Date(`${normalized}Z`)
+  // Confere a volta: datas como 31/02 não podem virar 03/03.
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 19) !== normalized) return null
+  return date
+}
+
+const BRASILIA_PARTS = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: 'numeric',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * Formata data e hora em UTC sem fuso como "30 nov 2026, 22:30", no horário de Brasília.
+ * Monta o texto com formatToParts: o formato padrão do pt-BR sairia "30 de nov. de 2026".
+ */
+export function formatDateTime(utcDateTime) {
+  const date = parseUtcDateTime(utcDateTime)
+  if (!date) return '—'
+  const parts = Object.fromEntries(BRASILIA_PARTS.formatToParts(date).map(({ type, value }) => [type, value]))
+  return `${parts.day} ${MONTHS[Number(parts.month) - 1]} ${parts.year}, ${parts.hour}:${parts.minute}`
+}
+
 /** Data de hoje no formato "AAAA-MM-DD", no fuso local (para o atributo max do input date). */
 export function todayIso() {
   const now = new Date()

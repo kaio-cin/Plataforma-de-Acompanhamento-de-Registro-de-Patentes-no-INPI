@@ -100,7 +100,7 @@ Model `Alert` (David): destinatário, despacho, ativo, tipo (informativo ou exig
 
 Função usada pela frente da RPI: `create_alerts_for(db, dispatch)`, no módulo de alertas (David). Cria um alerta para cada usuário NIT e para o autor vinculado ao ativo.
 
-Formato JSON de `/rpi/editions`: ainda a combinar. Registre aqui quando o grupo definir.
+Formato JSON de `/rpi/editions`: definido e validado pelo front (ver "Coleta da RPI" abaixo).
 
 Alertas (US12, David). Cada usuário (NIT ou AUTOR) só vê e altera os próprios alertas; alerta de outro usuário ou inexistente responde 404.
 - `GET /api/alerts/`: lista, do mais novo para o mais antigo, sem paginação. Filtros combináveis: `?unread=true` (só não lidos) e `?requires_action=true` (só os que exigem ação).
@@ -108,13 +108,16 @@ Alertas (US12, David). Cada usuário (NIT ou AUTOR) só vê e altera os próprio
 - `PATCH /api/alerts/{id}/read`: marca como lido e devolve o alerta (repetir não é erro).
 - Campos de cada alerta: `id`, `asset_id`, `asset_title`, `process_number` (como cadastrado), `dispatch_code`, `dispatch_description`, `dispatch_plain_description` (explicação do glossário ou `null`), `publication_date`, `requires_action`, `deadline` (data ou `null`), `is_read`, `created_at`.
 
-Coleta da RPI (Fred, US08 e US10). Só o perfil NIT; sem login responde 401 e perfil AUTOR, 403. Formato de `/rpi/editions` proposto, a validar com o Guilherme.
-- `GET /api/rpi/editions`: lista sem paginação, da edição mais nova para a mais antiga (número decrescente). Campos: `id`, `number`, `publication_date`, `status` (`Baixada`, `Processando`, `Processada` ou `Erro`), `dispatch_count`, `error_message` (ou `null`), `processed_at` (última mudança de status, UTC sem indicação de fuso, ou `null`). Uma edição nova que falhou antes de ser gravada não aparece na lista: o erro só vem na resposta do POST.
+Coleta da RPI (Fred, US08 e US10). Só o perfil NIT; sem login responde 401 e perfil AUTOR, 403. Formato validado pelo front (tela `/edicoes-rpi`, Guilherme).
+- `GET /api/rpi/editions`: lista sem paginação, da edição mais nova para a mais antiga (número decrescente). Campos: `id`, `number`, `publication_date`, `status` (`Baixada`, `Processando`, `Processada` ou `Erro`), `dispatch_count`, `error_message` (ou `null`), `processed_at` (última mudança de status, UTC sem indicação de fuso, ou `null`). `dispatch_count` conta os despachos gravados da edição, ligados a ativos da carteira; o total da revista é o `total_in_rpi`, que só vem no POST.
+- Há falhas que não ficam gravadas na lista: edição nova que falhou antes de ser gravada, edição ainda não publicada (404) e nova falha de download de uma edição já `Processada` (ela continua `Processada`). Nesses casos o erro só vem na resposta do POST.
+- Uma edição em `Processando` há mais de 10 minutos pode ser retomada por outro POST (`PROCESSING_TIMEOUT` em `rpi_processing_service.py`). O front repete esse valor em `PROCESSING_TIMEOUT_MS` (`frontend/src/utils/rpi.js`): mude os dois juntos.
 - `POST /api/rpi/process`: "Processar agora". Corpo opcional `{"number": 2917}`; sem corpo, `{}` ou `{"number": null}` processa a edição esperada pela data (a da terça mais recente, horário de Brasília). `number` entre 1 e 99999, senão 422. Síncrono: pode levar alguns minutos. Se o XML salvo não puder ser lido, baixa de novo uma vez.
 - Resposta 200: `edition` (mesmos campos de um item de `/rpi/editions`), `total_in_rpi`, `skipped_by_parser`, `matched`, `new_dispatches`, `existing_dispatches`, `alerts_created`, `unknown_codes` (lista de `{asset_type, code, count}`), `type_mismatches` e `ambiguous_processes` (listas de números de processo), `duplicates_in_rpi`. Reprocessar é permitido e não duplica despachos nem alertas.
-- Erros, sempre `{"detail": "mensagem em português"}`: 404 edição ainda não publicada; 409 edição já em processamento; 502 falha no download ou arquivo do INPI ilegível; 500 falha ao cruzar ou gravar.
+- Erros tratados, com `{"detail": "mensagem em português"}`: 404 edição ainda não publicada; 409 edição já em processamento; 502 falha no download ou arquivo do INPI ilegível; 500 falha ao cruzar ou gravar. No 422 o `detail` é a lista do Pydantic. Um 500 não previsto (exceção fora desses casos) sai sem cabeçalho CORS, e o front o enxerga como falta de resposta.
 - Os e-mails dos alertas saem depois da resposta, só quando o processamento dá certo.
 - Agendamento: terças e quartas às 9h, 13h e 18h (horário de Brasília) e cerca de 30 s depois da subida. Processa as edições que não estão `Processada` entre a esperada e até 3 anteriores (sem passar da mais antiga gravada; com o banco vazio, só a esperada), e no fim de toda execução envia os e-mails pendentes. Ligado só com `RPI_SCHEDULER_ENABLED=true` (padrão desligado); em produção, um único worker do uvicorn.
+- Tela `/edicoes-rpi` (só NIT): lista as edições, "Processar agora" e "Processar de novo" (edição em `Erro` ou presa em `Processando`). No e2e, o POST nunca chega à API (ela acessa o INPI): todo teste intercepta `**/api/rpi/process` e simula a resposta, e o `playwright.config.js` desliga o agendador.
 
 Glossário (Kaio). Qualquer usuário logado (NIT ou AUTOR) lê o glossário inteiro.
 - `GET /api/dispatch-codes/`: lista sem paginação, patentes antes de programas e em ordem natural de código (`1.1`, `1.1.1`, `1.2`, `2.1`, `10.1`, `100`). Filtro opcional: `?asset_type=Patente` ou `?asset_type=Programa de Computador`.

@@ -11,6 +11,7 @@ const NAV_BY_ROLE = {
     items: [
       { to: '/', label: 'Carteira de ativos', icon: 'carteira', end: true },
       { to: '/alertas', label: 'Alertas', icon: 'sino' },
+      { to: '/edicoes-rpi', label: 'Edições da RPI', icon: 'documento' },
       { label: 'Calendário', icon: 'calendario', soon: true },
       { label: 'Tarefas', icon: 'tarefa', soon: true },
       { label: 'Relatórios', icon: 'relatorio', soon: true },
