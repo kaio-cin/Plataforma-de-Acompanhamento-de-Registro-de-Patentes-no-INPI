@@ -99,7 +99,7 @@ Model `Alert` (David): destinatário, despacho, ativo, tipo (informativo ou exig
 
 Função usada pela frente da RPI: `create_alerts_for(db, dispatch)`, no módulo de alertas (David). Cria um alerta para cada usuário NIT e para o autor vinculado ao ativo.
 
-Formato JSON de `/timeline` e `/rpi/editions`: ainda a combinar. Registre aqui quando o grupo definir.
+Formato JSON de `/rpi/editions`: ainda a combinar. Registre aqui quando o grupo definir.
 
 Alertas (US12, David). Cada usuário (NIT ou AUTOR) só vê e altera os próprios alertas; alerta de outro usuário ou inexistente responde 404.
 - `GET /api/alerts/`: lista, do mais novo para o mais antigo, sem paginação. Filtros combináveis: `?unread=true` (só não lidos) e `?requires_action=true` (só os que exigem ação).
@@ -127,3 +127,10 @@ Detalhe e edição de ativo (US05, Guilherme). Sem login responde 401.
 - `detail`: nos 404 e 409, e no 422 de autor, é uma mensagem em português (`{"detail": "..."}`). No 422 de validação dos campos é o padrão do FastAPI: uma lista de objetos com `type`, `loc`, `msg` e `input` (alguns erros trazem também `ctx`) (mensagens do Pydantic, em inglês; a da data no futuro vem como `"Value error, A data de depósito não pode estar no futuro."`).
 - Mudar só a formatação do número (mesmo número normalizado) ou a natureza é permitido, mesmo com despachos.
 - Ao trocar ou remover um autor com perfil AUTOR, os alertas dele sobre o ativo são apagados na mesma transação (combinado com o David); se a edição falhar, nada muda. O novo autor não recebe os alertas antigos.
+
+Linha do tempo do ativo (US14, Guilherme). Sem login responde 401.
+- `GET /api/assets/{id}/timeline`: despachos da RPI ligados ao ativo. Mesmo acesso do detalhe: NIT vê qualquer ativo; AUTOR, só os vinculados a ele. Ativo inexistente ou não vinculado ao autor responde 404 com `"Ativo não encontrado."`. Ativo sem despachos responde `[]`. Não é afetada pela DT-13.
+- Lista sem paginação, do mais novo para o mais antigo: data de publicação, depois número da edição (decrescentes); na mesma edição, ordem natural de código (`1.1.1`, `2.1`, `10.1`).
+- Campos de cada item (mesmos nomes de `/api/alerts` quando o dado é o mesmo): `id` (do despacho), `edition_number`, `publication_date`, `dispatch_code`, `dispatch_description` (texto publicado na RPI), `dispatch_plain_description` (explicação do glossário atual ou `null`), `requires_action`, `deadline` (data ou `null`), `complement` (ou `null`).
+- `requires_action` e `deadline` são os mesmos dos alertas: se o despacho tem algum alerta (de qualquer usuário), valem os gravados nele (com vários, o de menor id); sem nenhum alerta, são calculados pelo glossário atual com a regra dos alertas (código fora do glossário ou sem vínculo é informativo e sem prazo; prazo só quando exige ação). Mudar o glossário depois não muda despachos que já têm alertas. Limitação: se o reprocessamento ligar ao glossário um código que estava fora dele, os alertas já criados continuam informativos e a linha do tempo também; só a explicação passa a aparecer. Prazo vencido vem como data; quem decide o destaque é o front.
+- A linha do tempo é do ativo, não do usuário: um autor recém-vinculado vê o histórico inteiro; o autor desvinculado passa a receber 404.
