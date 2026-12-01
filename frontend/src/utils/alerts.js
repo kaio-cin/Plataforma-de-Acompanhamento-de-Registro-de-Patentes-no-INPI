@@ -80,8 +80,8 @@ export function unreadLabel(count) {
 }
 
 /**
- * Caminho da tela de detalhe do ativo. A rota /ativos/:id ainda não existe (frente do Guilherme):
- * quando existir, a tela de alertas passa a usar este caminho no título do ativo.
+ * Caminho da tela de detalhe do ativo (/ativos/:id), com os dados e a linha do tempo.
+ * Usado no título do ativo nos alertas, na carteira e em "Meus ativos".
  */
 export function assetPath(assetId) {
   return `/ativos/${assetId}`

@@ -4,6 +4,7 @@ import { RequireAuth } from './components/RequireAuth'
 import { AuthProvider } from './context/AuthProvider'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { AlertsPage } from './pages/AlertsPage'
+import { AssetDetailPage } from './pages/AssetDetailPage'
 import { GlossaryPage } from './pages/GlossaryPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -21,6 +22,7 @@ export default function App() {
               <Route index element={<HomePage />} />
               <Route path="glossario" element={<GlossaryPage />} />
               <Route path="alertas" element={<AlertsPage />} />
+              <Route path="ativos/:id" element={<AssetDetailPage />} />
 
               <Route element={<RequireAuth roles={['NIT']} />}>
                 <Route path="ativos/novo" element={<NewAssetPage />} />

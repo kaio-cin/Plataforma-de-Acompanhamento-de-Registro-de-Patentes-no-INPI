@@ -1,4 +1,4 @@
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 
 import { ListState } from '../components/ListState'
 import { PageHeader } from '../components/PageHeader'
@@ -9,6 +9,7 @@ import { Icon } from '../components/ui/Icon'
 import { INSTITUTION_SHORT } from '../config'
 import { useAssets } from '../hooks/useAssets'
 import { useAuth } from '../hooks/useAuth'
+import { assetPath } from '../utils/alerts'
 import { matchesSearch, statusTone } from '../utils/assets'
 import { firstName, formatDate } from '../utils/format'
 
@@ -63,7 +64,16 @@ export function MyAssetsPage() {
           {visible.map((asset) => (
             <Card
               key={asset.id}
-              title={asset.title}
+              className="relative transition-shadow hover:shadow-raised"
+              title={
+                // O link cobre o cartão inteiro (after:absolute), mantendo o título como heading.
+                <Link
+                  to={assetPath(asset.id)}
+                  className="text-primary-ink underline-offset-2 after:absolute after:inset-0 hover:underline"
+                >
+                  {asset.title}
+                </Link>
+              }
               action={
                 <Badge tone={statusTone(asset.status)} dot>
                   {asset.status}
@@ -80,6 +90,10 @@ export function MyAssetsPage() {
                   <dt className="font-semibold text-ink-subtle">Inventores</dt>
                   <dd className="font-semibold text-ink">{asset.authors}</dd>
                 </dl>
+                <p className="flex items-center gap-1.5 type-caption text-primary-ink" aria-hidden>
+                  Ver detalhes e linha do tempo
+                  <Icon name="direita" size={16} />
+                </p>
               </div>
             </Card>
           ))}
