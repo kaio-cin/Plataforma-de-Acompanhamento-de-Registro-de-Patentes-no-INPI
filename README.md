@@ -223,7 +223,7 @@ Depois do merge na `main`, publique de novo no painel de cada serviço, se ele a
 Consultados na documentação do Render em 28/11/2026:
 - **O banco PostgreSQL gratuito expira 30 dias depois de criado.** Depois disso há 14 dias de tolerância e ele é apagado. Para uso real por mais tempo, antes do vencimento é preciso passar o banco para um plano pago ou para outro serviço de PostgreSQL. Basta trocar a `DATABASE_URL`.
 - A API gratuita "dorme" depois de 15 minutos sem acesso. O primeiro acesso seguinte demora cerca de um minuto.
-- Enquanto a API dorme, nada roda nela: a coleta automática da RPI não acontece nesses períodos. Com a coleta ligada (como no `render.yaml`), quando a API acorda (no primeiro acesso) ou é publicada de novo, a verificação feita cerca de 30 segundos depois da subida tenta processar as edições que ficaram pendentes (veja "Coleta automática da RPI"). Também é possível processar pelo `/docs` (veja "Processar a RPI manualmente").
+- Enquanto a API dorme, nada roda nela: a coleta automática da RPI não acontece nesses períodos. Com a coleta ligada (como no `render.yaml`), quando a API acorda (no primeiro acesso) ou é publicada de novo, a verificação feita cerca de 30 segundos depois da subida tenta processar as edições que ficaram pendentes (veja "Coleta automática da RPI"). Também é possível processar pela tela Edições da RPI ou, para um número específico, pelo `/docs` (veja "Processar a RPI manualmente").
 
 ## Testes
 
