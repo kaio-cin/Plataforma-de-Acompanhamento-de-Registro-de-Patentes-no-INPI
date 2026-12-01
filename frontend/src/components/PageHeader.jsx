@@ -6,7 +6,8 @@ export function PageHeader({ eyebrow, title, subtitle, actions, size = 'title' }
         <h1 className={`text-ink ${size === 'display' ? 'type-display' : 'type-title'}`}>{title}</h1>
         {subtitle && <p className="mt-2 type-body text-ink-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-none flex-wrap gap-2">{actions}</div>}
+      {/* max-w-full: com vários botões numa tela estreita, eles quebram linha em vez de passar da tela. */}
+      {actions && <div className="flex max-w-full flex-none flex-wrap gap-2">{actions}</div>}
     </header>
   )
 }
