@@ -66,13 +66,12 @@ def test_resposta_comum_inclui_cabecalho_cors(cors_client: TestClient) -> None:
     assert response.headers["access-control-allow-origin"] == FRONTEND
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="DT-13")
 @pytest.mark.parametrize("rota", ["lista", "detalhe"])
 def test_dt13_ativo_legado_responde_com_cabecalho_cors(
     cors_api: TestClient, db_session: Session, users, rota: str
 ) -> None:
-    # Ativo antigo gravado direto no banco, abaixo do mínimo do cadastro. O 500 que ele causa sai sem o
-    # cabeçalho CORS, e o navegador mostra uma falha de conexão em vez do erro.
+    # Ativo antigo gravado direto no banco, abaixo do mínimo do cadastro. Garante que ele responde 200 com o
+    # cabeçalho CORS: um 500 sairia sem o cabeçalho, e o navegador mostraria uma falha de conexão (DT-13).
     antigo = Asset(
         title="X",
         asset_type=AssetType.PATENTE,

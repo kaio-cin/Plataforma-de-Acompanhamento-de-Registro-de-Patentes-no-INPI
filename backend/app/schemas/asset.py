@@ -76,12 +76,25 @@ class AssetCreate(AssetBase):
         return value
 
 
-class AssetRead(AssetBase):
+class AssetRead(BaseModel):
+    """Ativo como o front-end recebe (US05, US06).
+
+    Só saída: herda direto de BaseModel, sem limites de tamanho nem validadores, e devolve o dado
+    como está gravado. Assim um ativo antigo ou fora das regras atuais não derruba a lista inteira
+    (ver DT-13). As regras de entrada ficam em AssetCreate e AssetUpdate.
+    """
+
     model_config = ConfigDict(from_attributes=True)
 
+    title: str
+    asset_type: AssetType
+    process_number: str
+    deposit_date: date
+    status: str
+    authors: str
     id: int
     author_user_id: int | None
-    author_email: EmailStr | None
+    author_email: str | None
 
 
 class AssetUpdate(AssetCreate):

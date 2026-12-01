@@ -1,7 +1,6 @@
 from datetime import date, timedelta
 
 import pytest
-from fastapi.exceptions import ResponseValidationError
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -191,7 +190,6 @@ def test_detalhe_sem_login_retorna_401(client: TestClient, assets: list[Asset]) 
     assert client.get(f"/api/assets/{assets[0].id}").status_code == 401
 
 
-@pytest.mark.xfail(strict=True, raises=ResponseValidationError, reason="DT-13")
 def test_detalhe_de_ativo_antigo_fora_das_regras_retorna_200(client: TestClient, db_session: Session, users) -> None:
     # Ativo antigo gravado direto no banco, com título e processo abaixo do mínimo do cadastro.
     antigo = Asset(
@@ -258,7 +256,6 @@ def _item(response, rota: str, asset_id: int) -> dict[str, object]:
     return item
 
 
-@pytest.mark.xfail(strict=True, raises=ResponseValidationError, reason="DT-13")
 @pytest.mark.parametrize("limite", ["abaixo", "acima"])
 @pytest.mark.parametrize(
     ("email", "tamanho_da_lista"), [("nit@teste.edu.br", 4), ("autora@teste.edu.br", 2)], ids=["nit", "autora"]
@@ -292,7 +289,6 @@ def test_dt13_ativo_legado_responde_200(
     }
 
 
-@pytest.mark.xfail(strict=True, raises=ResponseValidationError, reason="DT-13")
 @pytest.mark.parametrize("rota", ["lista", "detalhe"])
 def test_dt13_email_legado_responde_200(client: TestClient, db_session: Session, users, rota: str) -> None:
     # E-mail sem ponto no domínio, que o EmailStr recusa. O autor não faz login neste teste.
@@ -314,7 +310,6 @@ def test_dt13_email_legado_responde_200(client: TestClient, db_session: Session,
     assert _item(response, rota, legado.id)["author_email"] == "autor@intranet"
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="DT-13")
 def test_dt13_ativo_legado_sai_como_gravado(client: TestClient, db_session: Session, users) -> None:
     legado = _ativo_legado(
         db_session,
