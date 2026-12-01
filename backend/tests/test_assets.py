@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Asset, AssetType, Dispatch, RpiEdition, User
+from app.models import Asset, AssetType, Dispatch, RpiEdition, User, UserRole
+from app.models.limits import AUTHORS_MAX_LENGTH, PROCESS_NUMBER_MAX_LENGTH, STATUS_MAX_LENGTH, TITLE_MAX_LENGTH
 from app.services.alert_service import create_alerts_for
 from tests.conftest import auth_header
 
@@ -208,6 +209,138 @@ def test_detalhe_de_ativo_antigo_fora_das_regras_retorna_200(client: TestClient,
 
     assert response.status_code == 200
     assert response.json()["title"] == "X"
+
+
+# --- Dado legado fora das regras atuais (DT-13) -----------------------------
+
+# Ordem das chaves de cada ativo na resposta (lista, detalhe, POST e PUT).
+ORDEM_DAS_CHAVES = [
+    "title",
+    "asset_type",
+    "process_number",
+    "deposit_date",
+    "status",
+    "authors",
+    "id",
+    "author_user_id",
+    "author_email",
+]
+
+# Campos de texto fora dos limites do cadastro: abaixo do mínimo ou um caractere além do máximo.
+FORA_DAS_REGRAS = {
+    "abaixo": {"title": "X", "process_number": "BR1", "status": "?", "authors": "A"},
+    "acima": {
+        "title": "T" * (TITLE_MAX_LENGTH + 1),
+        "process_number": "9" * (PROCESS_NUMBER_MAX_LENGTH + 1),
+        "status": "S" * (STATUS_MAX_LENGTH + 1),
+        "authors": "A" * (AUTHORS_MAX_LENGTH + 1),
+    },
+}
+
+
+def _ativo_legado(db_session: Session, autor: User | None, **textos: str) -> Asset:
+    """Ativo gravado direto no banco, sem passar pelas regras do cadastro (o SQLite não impõe o tamanho da coluna)."""
+    ativo = Asset(asset_type=AssetType.PATENTE, deposit_date=date(2010, 1, 1), author_user=autor, **textos)
+    db_session.add(ativo)
+    db_session.commit()
+    return ativo
+
+
+def _url(rota: str, asset_id: int) -> str:
+    return "/api/assets/" if rota == "lista" else f"/api/assets/{asset_id}"
+
+
+def _item(response, rota: str, asset_id: int) -> dict[str, object]:
+    """O ativo pedido: o próprio corpo no detalhe, o item com o mesmo id na lista."""
+    if rota == "detalhe":
+        return response.json()
+    [item] = [item for item in response.json() if item["id"] == asset_id]
+    return item
+
+
+@pytest.mark.xfail(strict=True, raises=ResponseValidationError, reason="DT-13")
+@pytest.mark.parametrize("limite", ["abaixo", "acima"])
+@pytest.mark.parametrize(
+    ("email", "tamanho_da_lista"), [("nit@teste.edu.br", 4), ("autora@teste.edu.br", 2)], ids=["nit", "autora"]
+)
+@pytest.mark.parametrize("rota", ["lista", "detalhe"])
+def test_dt13_ativo_legado_responde_200(
+    client: TestClient,
+    db_session: Session,
+    assets: list[Asset],
+    users: dict[str, User],
+    rota: str,
+    email: str,
+    tamanho_da_lista: int,
+    limite: str,
+) -> None:
+    textos = FORA_DAS_REGRAS[limite]
+    legado = _ativo_legado(db_session, users["autora"], **textos)
+
+    response = client.get(_url(rota, legado.id), headers=auth_header(client, email))
+
+    assert response.status_code == 200
+    if rota == "lista":
+        assert len(response.json()) == tamanho_da_lista
+    assert _item(response, rota, legado.id) == {
+        **textos,
+        "id": legado.id,
+        "asset_type": "Patente",
+        "deposit_date": "2010-01-01",
+        "author_user_id": users["autora"].id,
+        "author_email": "autora@teste.edu.br",
+    }
+
+
+@pytest.mark.xfail(strict=True, raises=ResponseValidationError, reason="DT-13")
+@pytest.mark.parametrize("rota", ["lista", "detalhe"])
+def test_dt13_email_legado_responde_200(client: TestClient, db_session: Session, users, rota: str) -> None:
+    # E-mail sem ponto no domínio, que o EmailStr recusa. O autor não faz login neste teste.
+    autor = User(email="autor@intranet", hashed_password="hash-de-usuario-antigo", role=UserRole.AUTOR)
+    db_session.add(autor)
+    db_session.commit()
+    legado = _ativo_legado(
+        db_session,
+        autor,
+        title="Ativo de autor antigo",
+        process_number="BR 10 2010 000099-9",
+        status="Em exame",
+        authors="Autor Antigo",
+    )
+
+    response = client.get(_url(rota, legado.id), headers=auth_header(client, "nit@teste.edu.br"))
+
+    assert response.status_code == 200
+    assert _item(response, rota, legado.id)["author_email"] == "autor@intranet"
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="DT-13")
+def test_dt13_ativo_legado_sai_como_gravado(client: TestClient, db_session: Session, users) -> None:
+    legado = _ativo_legado(
+        db_session,
+        None,
+        title="  Título   antigo ",
+        process_number="br 10 2010 000088-8",
+        status="Em exame",
+        authors="Equipe",
+    )
+
+    response = client.get(f"/api/assets/{legado.id}", headers=auth_header(client, "nit@teste.edu.br"))
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "  Título   antigo "
+    assert response.json()["process_number"] == "br 10 2010 000088-8"
+
+
+def test_resposta_do_ativo_mantem_ordem_das_chaves(client: TestClient, assets: list[Asset]) -> None:
+    headers = auth_header(client, "nit@teste.edu.br")
+
+    lista = client.get("/api/assets/", headers=headers)
+    detalhe = client.get(f"/api/assets/{assets[0].id}", headers=headers)
+
+    assert lista.status_code == detalhe.status_code == 200
+    assert [list(item) for item in lista.json()] == [ORDEM_DAS_CHAVES] * len(assets)
+    assert list(detalhe.json()) == ORDEM_DAS_CHAVES
 
 
 # --- Edição (US05) ----------------------------------------------------------
