@@ -23,6 +23,9 @@ export const REQUIRED_FIELDS = {
 /** Dica do campo de situação quando o valor salvo não está na lista sugerida. */
 export const STATUS_OUTSIDE_LIST_HINT = 'Situação registrada fora da lista padrão; mantida até você escolher outra.'
 
+/** Aviso da edição quando o PUT responde 404: a tela usa a constante para oferecer o link da carteira. */
+export const ASSET_GONE_MESSAGE = 'Este ativo não existe mais.'
+
 /** Título do painel que confirma a remoção ou a troca do autor com acesso. */
 export const AUTHOR_CONFIRM_TITLE = 'Confirme a mudança do autor com acesso.'
 
@@ -130,7 +133,7 @@ function isAuthorError(err) {
 export function saveErrorFeedback(err, { mode, initialAuthorEmail = null, sentAuthorEmail = null } = {}) {
   if (mode === 'edit') {
     if (err.status === 404) {
-      return { fieldErrors: {}, formError: 'Este ativo não existe mais.' }
+      return { fieldErrors: {}, formError: ASSET_GONE_MESSAGE }
     }
     if (err.status === 409) {
       return { fieldErrors: { process_number: err.message }, formError: 'Revise o número do processo.' }
