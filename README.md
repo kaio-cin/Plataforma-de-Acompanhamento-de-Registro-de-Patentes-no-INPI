@@ -17,14 +17,14 @@ Os dois perfis acessam o glossário de despachos, que explica em linguagem simpl
 
 ## Funcionalidades
 
-| Funcionalidade | Histórias | Situação em 28/11/2026 |
+| Funcionalidade | Histórias | Situação em 01/12/2026 |
 |---|---|---|
 | Login e perfis | US01, US02, US03 | Pronto |
 | Cadastro e carteira de ativos | US04, US06, US07 | Pronto |
 | Edição de ativo | US05 | Pronto: só o NIT edita; o detalhe do ativo abre para os dois perfis |
-| Coleta da RPI | US08 | Pronto no back-end: download e leitura do XML, rota "Processar agora" (`POST /api/rpi/process`) e agendamento semanal (desligado por padrão no código; ligado na configuração do Render, no `render.yaml`). Falta o botão "Processar agora" na tela |
+| Coleta da RPI | US08 | Pronto: download e leitura do XML; "Processar agora" na tela Edições da RPI (rota `POST /api/rpi/process`); agendamento semanal, desligado por padrão no código e ligado na configuração do Render (`render.yaml`) |
 | Cruzamento com os ativos | US09 | Pronto: grava os despachos, liga ao glossário e cria os alertas. É disparado pela rota "Processar agora" e pelo agendamento |
-| Edições da RPI processadas | US10 | Pronto no back-end (`GET /api/rpi/editions`, só NIT). Falta a tela de edições da RPI |
+| Edições da RPI processadas | US10 | Pronto: tela "Edições da RPI" (só NIT) e `GET /api/rpi/editions` |
 | Alertas por e-mail | US11 | Pronto: os e-mails saem depois de cada processamento manual que dá certo e no fim de cada execução do agendamento. O Render gratuito bloqueia as portas SMTP 25, 465 e 587 (ver "Publicação") |
 | Alertas no painel | US12 | Pronto: tela com filtros, prazo em destaque, "marcar como lido" e contador na barra superior |
 | Alerta para o autor vinculado | US13 | Pronto |
@@ -106,7 +106,16 @@ No front-end, `VITE_API_URL` aponta para a API (padrão: `http://localhost:8000/
 
 ## Processar a RPI manualmente
 
-Enquanto a tela de edições da RPI não fica pronta, o processamento é disparado pela documentação interativa da API, com um usuário do **NIT**. No computador, o endereço é http://localhost:8000/docs. Na publicação, é `https://ENDEREÇO-DA-API/docs`, mas o processamento no Render ainda não foi testado.
+Só o **NIT** processa a RPI. No menu, abra **Edições da RPI** e clique em **Processar agora**, no alto da página. Pode levar alguns minutos.
+
+- **Sem escolher número**, o botão processa a edição da terça-feira mais recente, pelo horário de Brasília. Se ela já estiver "Processada", é processada de novo, sem repetir despachos nem alertas.
+- **Durante**, a tela avisa que está processando e mostra há quanto tempo. Dá para sair da tela: o processamento continua no servidor.
+- **Ao terminar**, a tela mostra um resumo: despachos da carteira (novos e já registrados) e alertas criados. O bloco "Precisa de conferência" avisa de código fora do glossário, natureza diferente da cadastrada ou número cadastrado em mais de um ativo. Se der erro, a tela mostra a mensagem. A lista é atualizada em seguida.
+- **"Processar de novo"** aparece ao lado da edição só quando ela está em "Erro" ou em "Processando" há mais de 10 minutos (provavelmente interrompida).
+
+A tela não tem campo de número, e o botão "Processar de novo" não aparece em edição "Processada". Use a documentação interativa da API (`/docs`), com um usuário do **NIT**, quando a edição que você quer não for a da terça-feira mais recente e não tiver o botão "Processar de novo" na tela. É o caso de uma edição mais antiga já "Processada" ou de uma que não aparece na lista. No computador, o endereço é http://localhost:8000/docs. Na publicação, é `https://ENDEREÇO-DA-API/docs`. O processamento no Render, pela tela ou pelo `/docs`, ainda não foi testado.
+
+Pelo `/docs`:
 
 1. Abra o `/docs` e clique em **Authorize**, no alto da página.
 2. Em `username`, informe o **e-mail** do usuário NIT e, em `password`, a senha. Deixe os outros campos em branco e clique em **Authorize**. Por padrão, o login vale 8 horas.
@@ -116,9 +125,9 @@ Enquanto a tela de edições da RPI não fica pronta, o processamento é dispara
    - **com número** (`{"number": 2916}`): processa a edição informada. Serve para repetir uma edição ou recuperar uma semana perdida.
 5. Clique em **Execute**. O sistema baixa a RPI do site do INPI, cruza os despachos com os ativos cadastrados e cria os alertas. **Pode levar alguns minutos.**
 
-A resposta mostra a edição e um resumo: despachos lidos, despachos que cruzaram com os ativos, despachos novos e alertas criados. Processar de novo a mesma edição não repete despachos nem alertas. Os e-mails dos alertas saem logo depois, só quando o processamento dá certo.
+No `/docs`, a resposta mostra a edição e um resumo: despachos lidos, despachos que cruzaram com os ativos, despachos novos e alertas criados. Vale para a tela e para o `/docs`: processar de novo a mesma edição não repete despachos nem alertas, e os e-mails dos alertas saem logo depois, só quando o processamento dá certo.
 
-Para ver as edições já registradas, use **GET /api/rpi/editions** (da mais nova para a mais antiga).
+As edições já registradas aparecem na tela Edições da RPI. No `/docs`, use **GET /api/rpi/editions** (da mais nova para a mais antiga).
 
 | Resposta | O que significa |
 |---|---|
