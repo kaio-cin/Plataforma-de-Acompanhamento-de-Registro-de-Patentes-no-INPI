@@ -19,3 +19,8 @@ export function getAssetTimeline(id) {
 export function createAsset(asset) {
   return request('/assets/', { method: 'POST', body: asset })
 }
+
+/** PUT /assets/{id} — edita um ativo, substituindo todos os campos (apenas NIT, US05) */
+export function updateAsset(id, asset) {
+  return request(`/assets/${id}`, { method: 'PUT', body: asset })
+}
