@@ -87,6 +87,7 @@ Criados por `python -m app.seed`, **só para desenvolvimento**:
 | `python -m app.seed --reset` | Apaga **todos** os dados e recomeça com os de demonstração. |
 | `python -m app.seed_codes` | Carrega só os códigos de despacho do INPI. Não cria usuários; é o comando para produção. |
 | `python -m app.create_user --email E-MAIL --perfil NIT` | Cria um usuário (perfil `NIT` ou `AUTOR`). A senha é pedida duas vezes e não aparece na tela. |
+| `python -m app.seed_demo` | Grava ativos "[Demo]", edições fictícias da RPI, despachos e alertas para a apresentação, sem acessar o INPI. Não cria usuários nem envia e-mail. Veja "Dados de demonstração". |
 
 ## Configuração
 
@@ -131,7 +132,7 @@ Para ver as edições já registradas, use **GET /api/rpi/editions** (da mais no
 
 ## Publicação
 
-O back-end e o banco ficam no **Render**, e o front-end fica na **Vercel**. A publicação é para uso real: não há dados de demonstração nem senhas de teste. Os arquivos de configuração já estão no repositório: [`render.yaml`](render.yaml) e [`frontend/vercel.json`](frontend/vercel.json).
+O back-end e o banco ficam no **Render**, e o front-end fica na **Vercel**. A publicação é para uso real: não há senhas de teste, e dados de demonstração só entram se alguém rodar `python -m app.seed_demo` (veja "Dados de demonstração"). Os arquivos de configuração já estão no repositório: [`render.yaml`](render.yaml) e [`frontend/vercel.json`](frontend/vercel.json).
 
 ### Primeira publicação
 
@@ -173,6 +174,36 @@ No código, a coleta automática vem desligada, e no desenvolvimento local ela c
 - O `render.yaml` não define as variáveis `SMTP_*`. Decida como os e-mails serão enviados **antes** do primeiro processamento com ativos reais: os alertas criados enquanto `SMTP_HOST` estiver vazio não recebem e-mail depois.
 - Sem `SMTP_HOST`, o e-mail não é enviado: ele só aparece na aba *Logs* do Render, e **o alerta é marcado como enviado** mesmo assim. Configurar o SMTP depois não reenvia esses alertas. Eles continuam na tela de Alertas.
 - O Render anunciou que os serviços web gratuitos [bloqueiam a saída para as portas SMTP 25, 465 e 587](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports). Pelo anúncio, para usar essas portas é preciso um plano pago. Outra porta ou outro provedor de e-mail não foi testado neste projeto.
+
+### Dados de demonstração
+
+Para a apresentação, `python -m app.seed_demo` grava um cenário pequeno, sem depender do site do INPI:
+
+- 4 ativos com título "[Demo] ..." (2 patentes e 2 programas), com números de processo do ano 2099, que não coincidem com processos reais;
+- 3 edições fictícias da RPI (9001, 9002 e 9003, de 13/10, 10/11 e 17/11/2026), já "Processada";
+- 6 despachos com códigos e títulos do glossário: prazos de 10/12/2026 (2.5), 12/12/2026 (082) e 15/02/2027 (6.1), um que exige ação sem prazo (3.1) e dois informativos (090 e 730). Dois ativos têm dois despachos na linha do tempo.
+
+Como funciona:
+
+- Não cria usuários. Os alertas vão para todos os usuários NIT já cadastrados. Com `--autor-email`, um usuário AUTOR já cadastrado é vinculado a dois ativos e também recebe os alertas deles.
+- Confere tudo antes de gravar e grava numa única transação: se algo falhar, nada fica gravado. Rodar de novo não duplica nada; só cria os alertas que faltam (por exemplo, de um NIT cadastrado depois).
+- Para sem gravar se não houver NIT, se o autor não existir ou não for AUTOR, se um número da demonstração já pertencer a um ativo que não é da demonstração, ou se faltar código no glossário.
+- **Não envia e-mail.** Os alertas da demonstração ficam fora da fila de envio. Sem isso, a próxima execução do agendamento (inclusive a que roda cerca de 30 segundos depois de a API acordar) mandaria e-mails de processos fictícios para o NIT e para o autor, ou, sem SMTP, só os imprimiria nos logs. O comando mostra no fim uma prévia do e-mail de um alerta, que pode ser usada na apresentação. `--manter-emails-pendentes` deixa os alertas na fila; use só no banco local.
+- As edições 9001 a 9003 ficam acima da edição esperada pela data, então não atrapalham a coleta automática nem a recuperação de semanas perdidas. Elas aparecem no topo da lista de edições.
+- Em banco que não é SQLite, só grava com `--confirmar-banco NOME_DO_BANCO`. Sem essa opção, confere e mostra o banco em uso (sem a senha), mas não grava. O comando não roda na subida da API e não tem opção para apagar dados.
+
+No banco publicado, primeiro crie o usuário NIT e, se quiser mostrar a visão do autor, um usuário AUTOR (passo 4 da "Primeira publicação"). Depois, na pasta `backend`, com o `.venv` ativo:
+
+```powershell
+$env:DATABASE_URL = "COLE-AQUI-A-EXTERNAL-DATABASE-URL"
+python -m app.seed_demo --autor-email autor@instituicao.edu.br                               # só confere
+python -m app.seed_demo --autor-email autor@instituicao.edu.br --confirmar-banco radar_inpi  # grava
+Remove-Item Env:DATABASE_URL                                                                 # volta a usar o banco local
+```
+
+Em `--confirmar-banco`, use o nome que aparece no fim da linha "Banco:" mostrada pelo comando (no `render.yaml`, `radar_inpi`).
+
+**Limitação:** não há comando para remover os dados de demonstração, e a API não apaga ativos. Se o banco publicado continuar em uso real depois da apresentação, os ativos "[Demo]", as edições 9001 a 9003 e os alertas deles continuam aparecendo. Nesse caso, a remoção precisa ser implementada, identificando os dados pelas listas fixas de `app/seed_demo.py`.
 
 ### Atualizações
 
