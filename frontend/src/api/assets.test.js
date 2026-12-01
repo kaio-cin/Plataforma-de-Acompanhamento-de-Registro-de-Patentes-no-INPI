@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getAsset, getAssetTimeline } from './assets'
+import { getAsset, getAssetTimeline, updateAsset } from './assets'
 import { ApiError, tokenStorage } from './client'
 
 function jsonResponse(status, body) {
@@ -58,5 +58,40 @@ describe('api de detalhe do ativo', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error.status).toBe(404)
     expect(error.message).toBe('Ativo não encontrado.')
+  })
+})
+
+describe('api de edição do ativo', () => {
+  const asset = {
+    title: 'Ativo editado',
+    asset_type: 'Patente',
+    process_number: 'BR 10 2023 001234-5',
+    deposit_date: '2023-03-12',
+    status: 'Em exame',
+    authors: 'Fernanda Lima Costa',
+    author_email: null,
+  }
+
+  it('envia PUT /assets/{id} com o corpo em JSON e o token', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: 7, ...asset }))
+
+    expect(await updateAsset(7, asset)).toEqual({ id: 7, ...asset })
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toMatch(/\/api\/assets\/7$/)
+    expect(options.method).toBe('PUT')
+    expect(options.headers['Content-Type']).toBe('application/json')
+    expect(options.headers.Authorization).toBe('Bearer abc.def.ghi')
+    expect(JSON.parse(options.body)).toEqual(asset)
+  })
+
+  it('repassa o status e a mensagem do 409', async () => {
+    const detail = 'Já existe um ativo cadastrado com o processo BR 10 2023 001234-5.'
+    fetchMock.mockResolvedValue(jsonResponse(409, { detail }))
+
+    const error = await updateAsset(7, asset).catch((err) => err)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe(detail)
   })
 })

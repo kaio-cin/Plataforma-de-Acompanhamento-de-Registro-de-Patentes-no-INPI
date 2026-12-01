@@ -39,6 +39,15 @@ function useAssetResource(load, id) {
 }
 
 /**
+ * Só os dados do ativo (GET /assets/{id}), para a tela de edição (US05).
+ * Mesmo comportamento do lado `asset` de useAssetDetail: { data, loading, error, reload }.
+ * Recebe o id já validado (parseAssetId); a tela usa key={id}.
+ */
+export function useAsset(id) {
+  return useAssetResource(getAsset, id)
+}
+
+/**
  * Dados do ativo e linha do tempo (US05, US14), carregados em paralelo.
  * Cada lado tem dado, carregamento, erro e nova tentativa próprios; `reloadAll` refaz os dois.
  * Recebe o id já validado (parseAssetId). A tela usa key={id}, então cada ativo começa do zero.

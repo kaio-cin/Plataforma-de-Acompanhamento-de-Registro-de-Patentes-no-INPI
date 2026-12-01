@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthProvider'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import { AlertsPage } from './pages/AlertsPage'
 import { AssetDetailPage } from './pages/AssetDetailPage'
+import { EditAssetPage } from './pages/EditAssetPage'
 import { GlossaryPage } from './pages/GlossaryPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -26,6 +27,7 @@ export default function App() {
 
               <Route element={<RequireAuth roles={['NIT']} />}>
                 <Route path="ativos/novo" element={<NewAssetPage />} />
+                <Route path="ativos/:id/editar" element={<EditAssetPage />} />
               </Route>
             </Route>
           </Route>

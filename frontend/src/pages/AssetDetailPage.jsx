@@ -1,38 +1,23 @@
-import { useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
+import { BackLink, NotFound } from '../components/AssetNotFound'
 import { AssetTimeline } from '../components/AssetTimeline'
 import { ListState } from '../components/ListState'
 import { PageHeader } from '../components/PageHeader'
+import { Alert } from '../components/ui/Alert'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { useAssetDetail } from '../hooks/useAssetDetail'
 import { useAuth } from '../hooks/useAuth'
 import { assetErrorMessage, parseAssetId } from '../utils/assetDetail'
+import { editAssetPath } from '../utils/assetForm'
 import { statusTone } from '../utils/assets'
 import { formatDate } from '../utils/format'
 
 // A situação é texto livre: o selo quebra linha em vez de estourar a largura no celular.
 const STATUS_BADGE_WRAP = 'h-auto! min-h-[26px] max-w-full py-1 text-left whitespace-normal! [&>span]:flex-none'
-
-function BackLink() {
-  const { user } = useAuth()
-  return (
-    <Button as={Link} to="/" variant="ghost" size="sm" icon="esquerda" className="-ml-3 self-start">
-      {user.role === 'NIT' ? 'Voltar para a carteira' : 'Voltar para meus ativos'}
-    </Button>
-  )
-}
-
-function NotFound() {
-  return (
-    <>
-      <BackLink />
-      <PageHeader eyebrow="Ativo" title="Ativo não encontrado" subtitle="Ele pode não existir ou não estar vinculado a você." />
-    </>
-  )
-}
 
 function AssetData({ asset, isNit }) {
   return (
@@ -73,6 +58,15 @@ function AssetDetail({ id }) {
   const { user } = useAuth()
   const { asset, timeline, reloadAll } = useAssetDetail(id)
 
+  // Mensagem enviada pela tela de edição após salvar.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [flash, setFlash] = useState(location.state?.updated ?? null)
+  useEffect(() => {
+    // Limpa o state do histórico para a mensagem não voltar ao recarregar a página.
+    if (location.state?.updated) navigate(location.pathname, { replace: true, state: null })
+  }, [location, navigate])
+
   const notFound = asset.error?.status === 404 || timeline.error?.status === 404
   if (notFound) return <NotFound />
 
@@ -95,6 +89,7 @@ function AssetDetail({ id }) {
   const timelineLoaded = !timeline.loading && !timeline.error
   const data = asset.data
   const count = timelineLoaded ? timeline.data.length : null
+  const canEdit = user.role === 'NIT' && data && !assetLoading && !asset.error
 
   return (
     <>
@@ -103,7 +98,20 @@ function AssetDetail({ id }) {
         eyebrow={data?.asset_type ?? 'Ativo'}
         title={data?.title ?? 'Detalhe do ativo'}
         subtitle={data && <span className="font-mono">{data.process_number}</span>}
+        actions={
+          canEdit ? (
+            <Button as={Link} to={editAssetPath(id)}>
+              Editar ativo
+            </Button>
+          ) : null
+        }
       />
+
+      {flash && (
+        <Alert tone="success" onClose={() => setFlash(null)}>
+          Ativo <strong className="font-bold">{flash}</strong> atualizado com sucesso.
+        </Alert>
+      )}
 
       <Card title="Dados do ativo" icon="documento">
         {assetLoading || asset.error ? (
