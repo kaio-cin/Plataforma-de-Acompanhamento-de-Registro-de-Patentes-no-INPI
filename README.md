@@ -21,7 +21,7 @@ Os dois perfis acessam o glossário de despachos, que explica em linguagem simpl
 |---|---|---|
 | Login e perfis | US01, US02, US03 | Pronto |
 | Cadastro e carteira de ativos | US04, US06, US07 | Pronto |
-| Edição de ativo | US05 | Em desenvolvimento |
+| Edição de ativo | US05 | Pronto: só o NIT edita; o detalhe do ativo abre para os dois perfis |
 | Coleta da RPI | US08 | Pronto no back-end: download e leitura do XML, rota "Processar agora" (`POST /api/rpi/process`) e agendamento semanal (desligado por padrão no código; ligado na configuração do Render, no `render.yaml`). Falta o botão "Processar agora" na tela |
 | Cruzamento com os ativos | US09 | Pronto: grava os despachos, liga ao glossário e cria os alertas. É disparado pela rota "Processar agora" e pelo agendamento |
 | Edições da RPI processadas | US10 | Pronto no back-end (`GET /api/rpi/editions`, só NIT). Falta a tela de edições da RPI |
