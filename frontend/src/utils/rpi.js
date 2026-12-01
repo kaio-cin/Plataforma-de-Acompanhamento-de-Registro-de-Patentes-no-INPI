@@ -1,4 +1,4 @@
-import { parseUtcDateTime } from './format'
+import { formatDate, parseUtcDateTime } from './format'
 
 // --- Situação da edição -----------------------------------------------------------------------
 
@@ -29,9 +29,36 @@ export function isStaleProcessing(edition, now = new Date()) {
   return now.getTime() - startedAt.getTime() > PROCESSING_TIMEOUT_MS
 }
 
+/** "Processar de novo" na linha: só para edição em "Erro" ou presa em "Processando". */
+export function canReprocess(edition, now) {
+  return edition?.status === 'Erro' || isStaleProcessing(edition, now)
+}
+
 /** "1 despacho da carteira", "12 despachos da carteira" (só os de processos cadastrados). */
 export function dispatchCountLabel(n) {
   return count(n ?? 0, 'despacho da carteira', 'despachos da carteira')
+}
+
+// --- Andamento do "Processar agora" -----------------------------------------------------------
+
+/** Aviso de andamento; com `number` (pedido de uma edição específica), diz qual é. */
+export function progressMessage(number = null) {
+  const edition = number == null ? 'a RPI' : `a RPI ${number}`
+  return (
+    `Processando ${edition}… Isso pode levar alguns minutos. ` +
+    'Você pode sair desta tela: o processamento continua no servidor.'
+  )
+}
+
+/** Tempo decorrido: "há 45 s", "há 1 min 20 s", "há 1 h 5 min". Valor negativo ou inválido vira 0. */
+export function formatElapsed(ms) {
+  const total = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  if (hours > 0) return `há ${hours} h ${minutes} min`
+  if (minutes > 0) return `há ${minutes} min ${seconds} s`
+  return `há ${seconds} s`
 }
 
 // --- Erros do "Processar agora" ---------------------------------------------------------------
@@ -49,9 +76,16 @@ function withHint(detail, hint, fallback) {
 
 /**
  * Mensagem e tom (os do Alert: error ou info) para um erro do POST /rpi/process.
- * Os complementos não repetem o que a mensagem do back-end já diz.
+ * Os complementos não repetem o que a mensagem do back-end já diz. Com `number` (pedido de uma
+ * edição específica), a mensagem sempre diz qual edição foi.
  */
-export function processErrorMessage(err) {
+export function processErrorMessage(err, number = null) {
+  const { tone, message } = baseErrorMessage(err)
+  if (number == null || message.includes(`RPI ${number}`)) return { tone, message }
+  return { tone, message: `RPI ${number}: ${message}` }
+}
+
+function baseErrorMessage(err) {
   const status = err?.status
   // Só confia no texto de um erro da API; erro inesperado do JavaScript não vai para a tela.
   const detail = typeof status === 'number' && err.message ? err.message : null
@@ -105,6 +139,46 @@ function count(n, singular, plural) {
 function joinList(items) {
   if (items.length <= 1) return items.join('')
   return `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`
+}
+
+/** Título do resumo: "RPI 2917, de 01 dez 2026, processada." */
+export function summaryTitle(result) {
+  const edition = result?.edition ?? {}
+  return `RPI ${edition.number}, de ${formatDate(edition.publication_date)}, processada.`
+}
+
+// Linhas do resumo que pedem ação de alguém (conferir glossário ou cadastro).
+export const ATTENTION_KEYS = new Set(['codigos', 'natureza', 'duplicidade'])
+
+/** Separa as linhas do resumo em informativas e as que pedem conferência. */
+export function splitSummaryLines(lines) {
+  return {
+    regular: lines.filter((line) => !ATTENTION_KEYS.has(line.key)),
+    attention: lines.filter((line) => ATTENTION_KEYS.has(line.key)),
+  }
+}
+
+const NUMBER = new Intl.NumberFormat('pt-BR')
+
+/** "Detalhes técnicos" do resumo, em linguagem simples: [{ key, label, value }]. */
+export function technicalDetails(result) {
+  return [
+    {
+      key: 'total',
+      label: 'Despachos publicados nesta edição (de todos os processos, não só os da carteira)',
+      value: NUMBER.format(result.total_in_rpi ?? 0),
+    },
+    {
+      key: 'ignorados',
+      label: 'Despachos que o sistema não conseguiu ler e deixou de fora',
+      value: NUMBER.format(result.skipped_by_parser ?? 0),
+    },
+    {
+      key: 'repetidos',
+      label: 'Despachos repetidos na revista, considerados uma vez só',
+      value: NUMBER.format(result.duplicates_in_rpi ?? 0),
+    },
+  ]
 }
 
 /**

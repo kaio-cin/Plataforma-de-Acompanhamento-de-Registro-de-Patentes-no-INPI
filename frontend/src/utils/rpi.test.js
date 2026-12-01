@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '../api/client'
-import { dispatchCountLabel, isStaleProcessing, processErrorMessage, statusTone, summaryLines } from './rpi'
+import {
+  canReprocess,
+  dispatchCountLabel,
+  formatElapsed,
+  isStaleProcessing,
+  processErrorMessage,
+  progressMessage,
+  splitSummaryLines,
+  statusTone,
+  summaryLines,
+  summaryTitle,
+  technicalDetails,
+} from './rpi'
 
 describe('statusTone', () => {
   it('dá um tom para cada situação da edição', () => {
@@ -57,6 +69,79 @@ describe('isStaleProcessing', () => {
       expect(isStaleProcessing(edition({ status, processed_at: '2026-11-01T00:00:00' }), NOW)).toBe(false)
     }
     expect(isStaleProcessing(null, NOW)).toBe(false)
+  })
+})
+
+describe('canReprocess', () => {
+  const NOW = new Date(Date.UTC(2026, 11, 1, 12, 0, 0))
+
+  it('libera edição em "Erro"', () => {
+    expect(canReprocess({ status: 'Erro', processed_at: '2026-12-01T11:59:00' }, NOW)).toBe(true)
+  })
+
+  it('libera edição presa em "Processando" e bloqueia a recente', () => {
+    expect(canReprocess({ status: 'Processando', processed_at: '2026-12-01T11:00:00' }, NOW)).toBe(true)
+    expect(canReprocess({ status: 'Processando', processed_at: '2026-12-01T11:55:00' }, NOW)).toBe(false)
+  })
+
+  it('não libera edição processada, baixada ou ausente', () => {
+    expect(canReprocess({ status: 'Processada', processed_at: '2026-11-01T00:00:00' }, NOW)).toBe(false)
+    expect(canReprocess({ status: 'Baixada', processed_at: null }, NOW)).toBe(false)
+    expect(canReprocess(null, NOW)).toBe(false)
+  })
+})
+
+describe('progressMessage', () => {
+  it('sem número fala da RPI esperada', () => {
+    expect(progressMessage()).toBe(
+      'Processando a RPI… Isso pode levar alguns minutos. Você pode sair desta tela: o processamento continua no servidor.',
+    )
+  })
+
+  it('com número diz qual é a edição', () => {
+    expect(progressMessage(2915)).toMatch(/^Processando a RPI 2915… Isso pode levar alguns minutos\./)
+  })
+})
+
+describe('formatElapsed', () => {
+  it('mostra segundos, minutos e horas', () => {
+    expect(formatElapsed(0)).toBe('há 0 s')
+    expect(formatElapsed(45_999)).toBe('há 45 s')
+    expect(formatElapsed(80_000)).toBe('há 1 min 20 s')
+    expect(formatElapsed(120_000)).toBe('há 2 min 0 s')
+    expect(formatElapsed(3_900_000)).toBe('há 1 h 5 min')
+  })
+
+  it('trata valor negativo ou inválido como zero', () => {
+    expect(formatElapsed(-5_000)).toBe('há 0 s')
+    expect(formatElapsed(Number.NaN)).toBe('há 0 s')
+    expect(formatElapsed(undefined)).toBe('há 0 s')
+  })
+})
+
+describe('processErrorMessage com número da edição', () => {
+  it('acrescenta a edição quando a mensagem não diz qual foi', () => {
+    expect(processErrorMessage(new ApiError(0, 'sem conexão'), 2915).message).toMatch(
+      /^RPI 2915: Não recebemos a resposta do servidor/,
+    )
+    expect(processErrorMessage(new ApiError(403, 'Seu perfil não tem permissão para esta ação.'), 2915)).toEqual({
+      tone: 'error',
+      message: 'RPI 2915: Seu perfil não tem permissão para esta ação.',
+    })
+  })
+
+  it('não repete a edição quando o back-end já a cita', () => {
+    const err = new ApiError(404, 'A RPI 2915 ainda não foi publicada pelo INPI.')
+
+    expect(processErrorMessage(err, 2915)).toEqual({
+      tone: 'info',
+      message: 'A RPI 2915 ainda não foi publicada pelo INPI. Tente de novo mais tarde.',
+    })
+  })
+
+  it('sem número (edição esperada) não acrescenta nada', () => {
+    expect(processErrorMessage(new ApiError(0, 'x')).message).toMatch(/^Não recebemos/)
+    expect(processErrorMessage(new ApiError(0, 'x'), null).message).toMatch(/^Não recebemos/)
   })
 })
 
@@ -244,6 +329,42 @@ describe('summaryLines', () => {
     expect(lines[3]).toBe(
       'O número C está cadastrado em mais de um ativo, e o despacho foi ligado a só um deles. Confira o cadastro.',
     )
+  })
+
+  it('monta o título com o número e a data da edição', () => {
+    expect(summaryTitle({ edition: { number: 2917, publication_date: '2026-12-01' } })).toBe(
+      'RPI 2917, de 01 dez 2026, processada.',
+    )
+  })
+
+  it('separa as linhas que pedem conferência', () => {
+    const lines = summaryLines(
+      result({
+        unknown_codes: [{ asset_type: 'Patente', code: '3.1', count: 1 }],
+        type_mismatches: ['A'],
+        ambiguous_processes: ['B'],
+      }),
+    )
+    const { regular, attention } = splitSummaryLines(lines)
+
+    expect(regular.map((line) => line.key)).toEqual(['despachos', 'alertas'])
+    expect(attention.map((line) => line.key)).toEqual(['codigos', 'natureza', 'duplicidade'])
+  })
+
+  it('sem pendências, o bloco de conferência fica vazio', () => {
+    expect(splitSummaryLines(summaryLines(result())).attention).toEqual([])
+  })
+
+  it('descreve os detalhes técnicos em linguagem simples, com milhar em pt-BR', () => {
+    expect(technicalDetails(result({ total_in_rpi: 12345, skipped_by_parser: 2, duplicates_in_rpi: 0 }))).toEqual([
+      {
+        key: 'total',
+        label: 'Despachos publicados nesta edição (de todos os processos, não só os da carteira)',
+        value: '12.345',
+      },
+      { key: 'ignorados', label: 'Despachos que o sistema não conseguiu ler e deixou de fora', value: '2' },
+      { key: 'repetidos', label: 'Despachos repetidos na revista, considerados uma vez só', value: '0' },
+    ])
   })
 
   it('gera chaves únicas para usar como key no React', () => {
