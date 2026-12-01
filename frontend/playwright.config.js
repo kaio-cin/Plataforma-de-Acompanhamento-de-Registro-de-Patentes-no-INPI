@@ -61,6 +61,8 @@ export default defineConfig({
         DATABASE_URL: 'sqlite:///./e2e.db',
         CORS_ORIGINS: WEB_URL,
         PYTHONIOENCODING: 'utf-8',
+        // O e2e nunca pode acessar o INPI, mesmo que o ambiente local ligue o agendador.
+        RPI_SCHEDULER_ENABLED: 'false',
       },
       reuseExistingServer: false,
       timeout: 60_000,
