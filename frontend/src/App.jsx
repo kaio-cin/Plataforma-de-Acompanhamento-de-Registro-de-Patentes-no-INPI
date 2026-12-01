@@ -10,6 +10,7 @@ import { GlossaryPage } from './pages/GlossaryPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NewAssetPage } from './pages/NewAssetPage'
+import { RpiEditionsPage } from './pages/RpiEditionsPage'
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
               <Route element={<RequireAuth roles={['NIT']} />}>
                 <Route path="ativos/novo" element={<NewAssetPage />} />
                 <Route path="ativos/:id/editar" element={<EditAssetPage />} />
+                <Route path="edicoes-rpi" element={<RpiEditionsPage />} />
               </Route>
             </Route>
           </Route>

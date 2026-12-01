@@ -29,6 +29,11 @@ export function isStaleProcessing(edition, now = new Date()) {
   return now.getTime() - startedAt.getTime() > PROCESSING_TIMEOUT_MS
 }
 
+/** "1 despacho da carteira", "12 despachos da carteira" (só os de processos cadastrados). */
+export function dispatchCountLabel(n) {
+  return count(n ?? 0, 'despacho da carteira', 'despachos da carteira')
+}
+
 // --- Erros do "Processar agora" ---------------------------------------------------------------
 
 const NO_RESPONSE =

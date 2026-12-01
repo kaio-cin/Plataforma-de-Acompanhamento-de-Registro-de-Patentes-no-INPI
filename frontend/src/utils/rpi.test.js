@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '../api/client'
-import { isStaleProcessing, processErrorMessage, statusTone, summaryLines } from './rpi'
+import { dispatchCountLabel, isStaleProcessing, processErrorMessage, statusTone, summaryLines } from './rpi'
 
 describe('statusTone', () => {
   it('dá um tom para cada situação da edição', () => {
@@ -14,6 +14,18 @@ describe('statusTone', () => {
   it('usa o tom neutro para valor desconhecido', () => {
     expect(statusTone('Arquivada')).toBe('neutral')
     expect(statusTone(undefined)).toBe('neutral')
+  })
+})
+
+describe('dispatchCountLabel', () => {
+  it('usa singular e plural, deixando claro que conta só a carteira', () => {
+    expect(dispatchCountLabel(0)).toBe('0 despachos da carteira')
+    expect(dispatchCountLabel(1)).toBe('1 despacho da carteira')
+    expect(dispatchCountLabel(12)).toBe('12 despachos da carteira')
+  })
+
+  it('trata valor ausente como zero', () => {
+    expect(dispatchCountLabel(null)).toBe('0 despachos da carteira')
   })
 })
 
