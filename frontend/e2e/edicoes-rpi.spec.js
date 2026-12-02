@@ -145,7 +145,8 @@ const summary = (page) => page.getByRole('region', { name: 'RPI 2917, de 01 dez 
 // --- Acesso -------------------------------------------------------------------------------------
 
 test.describe('Edições da RPI: acesso', () => {
-  test('o NIT chega pelo menu e vê a lista vazia (o seed não cria edições)', async ({ page }) => {
+  test('o NIT chega pelo menu e vê a lista vazia (simulada)', async ({ page, context }) => {
+    await mockEditions(context, [])
     await login(page, NIT)
 
     await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Edições da RPI' }).click()
