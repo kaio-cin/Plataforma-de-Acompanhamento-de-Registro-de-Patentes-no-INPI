@@ -304,6 +304,11 @@ fora da matriz.
 | CA13-2 | Dado um alerta do autor, quando os e-mails pendentes são enviados, então o autor recebe o e-mail no próprio endereço. |
 | CA13-3 | Dado um autor logado, quando abre os alertas, então vê só os alertas dos ativos vinculados a ele, e outro autor não os vê. |
 | CA13-4 | Dado um ativo com alertas do autor (perfil AUTOR), quando o NIT troca ou remove esse autor, então os alertas dele sobre o ativo são apagados na mesma transação e o novo autor não recebe os alertas antigos; se a edição falhar, nada muda. |
+| CA14-1 | Dado um ativo, quando o NIT consulta a linha do tempo, então vê a de qualquer ativo; um AUTOR só vê a dos ativos vinculados a ele, e ativo inexistente ou não vinculado responde 404 "Ativo não encontrado."; sem login, 401. A linha do tempo é do ativo: um autor recém-vinculado vê o histórico inteiro, e o autor desvinculado passa a receber 404. |
+| CA14-2 | Dado um ativo com despachos, quando a linha do tempo é consultada, então vem sem paginação, do mais novo para o mais antigo (data de publicação, depois número da edição, decrescentes) e, na mesma edição, em ordem natural de código. Ativo sem despachos → `[]`. |
+| CA14-3 | Dado um despacho na linha do tempo, então o item traz `id`, `edition_number`, `publication_date`, `dispatch_code`, `dispatch_description` (texto publicado na RPI), `dispatch_plain_description` (explicação do glossário atual ou `null`), `requires_action`, `deadline` (ou `null`) e `complement` (ou `null`). |
+| CA14-4 | Dado um despacho com algum alerta (de qualquer usuário), então `requires_action` e `deadline` são os gravados no alerta (com vários, o de menor id); sem nenhum alerta, são calculados pelo glossário atual com a regra dos alertas (código fora do glossário ou sem vínculo é informativo e sem prazo; prazo só quando exige ação). Prazo vencido vem como data. |
+| CA14-5 | Dado um despacho com prazo vencido, quando aparece na tela `/ativos/:id`, então mostra "Prazo da providência encerrado em <data>", em tom neutro (nos alertas continua "Prazo vencido há N dias", em destaque). |
 
 ### 9.3 Matriz critério → testes
 
@@ -351,6 +356,11 @@ ou **não**.
 | CA13-2 | `test_rpi_api.py::test_emails_saem_depois_do_sucesso` (2 e-mails para a autora); `test_alert_emails.py::test_envia_os_pendentes_para_o_email_de_cada_destinatario` | — | — | sim |
 | CA13-3 | `test_alerts_api.py::test_autora_ve_so_os_proprios_alertas`; `::test_outro_autor_nao_ve_alertas_da_autora` | — | `alertas.spec.js › Alertas: sino › o sino da autora mostra 2 não lidos` pendente (PR #30); `alertas.spec.js › Alertas: autora e detalhe do ativo › a autora vê só os alertas dos ativos dela` pendente (PR #30); `alertas.spec.js › Alertas: autora e detalhe do ativo › a autora abre o detalhe do ativo pelo alerta` pendente (PR #30) | sim |
 | CA13-4 | `test_assets.py::test_edicao_alertas_troca_de_autor_remove_so_os_do_antigo_no_ativo`; `::test_edicao_alertas_remocao_do_autor_remove_os_dele` (null e vazio); `::test_edicao_alertas_mesmo_autor_mantem_os_alertas_e_a_leitura`; `::test_edicao_alertas_autor_antigo_com_perfil_nit_nao_perde_alertas` (troca e remoção); `::test_edicao_alertas_put_que_falha_mantem_os_alertas`; `::test_edicao_alertas_falha_real_no_commit_mantem_vinculo_e_alertas`; `test_alert_service.py::test_remove_alertas_so_do_usuario_no_ativo`; `::test_remove_alertas_nao_faz_commit` | `utils/assetForm.test.js › textos da mudança de autor › painel ao remover o autor`; `utils/assetForm.test.js › textos da mudança de autor › painel ao trocar o autor menciona o novo` | — | sim |
+| CA14-1 | `test_timeline.py::test_nit_ve_linha_do_tempo_de_ativo_de_outro_autor`; `::test_autor_ve_a_linha_do_tempo_do_proprio_ativo`; `::test_autor_nao_ve_ativo_alheio` (de outro autor e sem autor); `::test_id_inexistente_retorna_404` (NIT e autor); `::test_sem_login_retorna_401`; `::test_autor_novo_ve_historico_com_valores_gravados_e_antigo_perde_acesso`; `::test_ativo_antigo_fora_das_regras_tem_linha_do_tempo` | `api/assets.test.js › api de detalhe do ativo › busca a linha do tempo com GET /assets/{id}/timeline e o token`; `utils/assetDetail.test.js › assetErrorMessage › status 0 com a linha do tempo carregada indica problema no ativo, não na conexão` | — | sim |
+| CA14-2 | `test_timeline.py::test_ordem_mais_novo_primeiro_e_codigo_natural_na_mesma_edicao`; `::test_mesma_data_desempata_pelo_numero_da_edicao`; `::test_mesmo_codigo_em_edicoes_diferentes_gera_dois_itens`; `::test_ativo_sem_despachos_retorna_lista_vazia`; `::test_nao_mostra_despachos_de_outro_ativo`; `::test_edicao_com_status_erro_mantem_despachos_ja_gravados` | — | — | sim |
+| CA14-3 | `test_timeline.py::test_nit_ve_linha_do_tempo_de_ativo_de_outro_autor` (todos os campos); `::test_descricao_vem_do_despacho_e_nao_do_glossario`; `::test_complemento_presente_e_ausente` | `utils/assetDetail.test.js › complementDisplay › não exibe complemento nulo, vazio ou só com espaços`; `utils/assetDetail.test.js › complementDisplay › complemento curto aparece direto` | — | sim |
+| CA14-4 | `test_timeline.py::test_sem_alertas_prazo_pelo_glossario`; `::test_sem_alertas_prazo_vencido_vem_como_data`; `::test_sem_alertas_exige_acao_sem_prazo`; `::test_sem_alertas_codigo_informativo_com_deadline_days_nao_tem_prazo`; `::test_sem_alertas_glossario_alterado_vale_o_atual`; `::test_codigo_fora_do_glossario_e_informativo` (sem e com alertas); `::test_com_alertas_glossario_alterado_depois_mantem_o_mesmo_valor_dos_alertas`; `::test_com_alertas_codigo_ligado_depois_continua_informativo_mas_traz_a_explicacao`; `::test_com_alertas_divergentes_vale_o_de_menor_id` | — | — | sim |
+| CA14-5 | — | `utils/assetDetail.test.js › timelineDeadlineInfo › prazo vencido não afirma pendência: neutro e sem destaque`; `utils/assetDetail.test.js › timelineDeadlineInfo › prazo de ontem já está encerrado`; `utils/assetDetail.test.js › timelineDeadlineInfo › vence hoje segue os alertas, com destaque`; `utils/assetDetail.test.js › timelineDeadlineInfo › informativo é neutro e sem destaque` | — | parcial: a tela não é testada; só a função que monta o texto (G7) |
 
 **Nenhum teste acessa o INPI.** No pytest, `test_rpi_api.py`, `test_rpi_processing.py`, `test_rpi_job.py` e
 `test_seed_demo.py` têm uma fixture automática que faz o teste falhar se `urlopen` for chamado; os testes de download
@@ -394,4 +404,57 @@ Partições próprias da edição (continuam a numeração da seção 3):
 | P60 | nº do processo (edição) | outro número, em ativo com despachos da RPI | inválida | "BR 10 2023 000009-9" | 409 | `test_assets.py::test_edicao_com_despacho_bloqueia_troca_do_numero` |
 | P61 | nº do processo / natureza (edição) | só a formatação ou a natureza, em ativo com despachos | válida | "BR10.2023.000001-1" | 200 | `test_assets.py::test_edicao_com_despacho_permite_formatacao_e_natureza` |
 | P62 | id do ativo (edição) | inexistente | inválida | 99999 | 404 | `test_assets.py::test_edicao_de_id_inexistente_retorna_404` |
+
+### 9.5 Lacunas
+
+Continuam a numeração da seção 7 (G1 a G6). Esta seção só registra as lacunas; nenhum teste foi escrito para elas
+nesta entrega.
+
+| ID | Prioridade | Critério | Lacuna | O que fecharia |
+|---|---|---|---|---|
+| G7 | **alta** | CA14-5 (e a tela dos CA14-1 a CA14-3) | Nenhum spec e2e abre `/ativos/:id` e confere a linha do tempo; a tela só é coberta pelas funções que montam os textos (`timelineDeadlineInfo`, `complementDisplay`). | Um spec e2e que abra um ativo com despachos (os do `app/seed_e2e.py` do PR #30, ou o GET `**/timeline` simulado) e confira a ordem, a explicação do glossário e "Prazo da providência encerrado em". |
+| G8 | **alta** enquanto o PR #30 não entrar | CA12-1 a CA12-5, CA13-3 | Na `main`, nenhum e2e da tela de alertas: o `alertas.spec.js` está só no PR #30. | Merge do PR #30. |
+| G9 | média | CA05-4 | BUG-01 na edição: nenhum teste da edição com campo só com espaços; segundo o `defeitos.md`, o PUT responde 200 e grava o campo vazio. | 4 casos `xfail(strict=True)` na edição, espelhando `v2/test_v2_lacunas.py::test_campo_so_com_espacos_retorna_422` (P23, P33, P40, P44). |
+| G10 | média | CA05-4 | Os limites de tamanho (L03–L06, L08–L11, L13) e o lado válido do L07 (hoje) não são testados na edição; hoje só a herança `AssetUpdate(AssetCreate)` os garante. | Edição parametrizada com os dois lados de cada limite, ou registrar a herança como justificativa aceita. |
+| G11 | média | CA11-5, CA13-2 | Nenhuma evidência de envio real: todo teste usa SMTP falso, e o Render gratuito bloqueia as portas SMTP 25, 465 e 587 (README). | Roteiro de teste manual com SMTP real em ambiente local, com data e evidência registradas. |
+| G12 | baixa | CA08-3, CA09-1 | O formato real do INPI só é conferido pela fixture da RPI 2916; por regra, nenhum teste automatizado acessa o INPI. | Conferência manual periódica com uma edição real em ambiente local, ou atualizar a fixture com uma edição recente. |
+| G13 | baixa | CA10-4 | `PROCESSING_TIMEOUT` (back-end) e `PROCESSING_TIMEOUT_MS` (front-end) são iguais por combinação; o Vitest fixa 10 minutos e não quebra se o back-end mudar. | Manter a regra do CLAUDE.md (mudar os dois juntos); sem teste novo. |
+| G14 | baixa | CA08-4 | O lado válido inferior de `number` (1) não é testado; só 0 → 422 e 99999 → aceito. | Incluir 1 em `test_rpi_api.py::test_numero_no_limite_e_aceito`. |
+| G15 | baixa | CA05-3 | AUTOR editando um id inexistente → 403 não é testado (só o próprio ativo). | Um caso a mais junto de `test_assets.py::test_edicao_autor_no_proprio_ativo_retorna_403`. |
+| G16 | baixa | CA05-4 | O 422 da edição só confere o status, não o formato do `detail` (lista com `type`, `loc`, `msg` e `input`) nem a mensagem da data no futuro. | Asserção extra no caso de data no futuro de `test_assets.py::test_edicao_com_dados_invalidos_retorna_422`. |
+
+**Observação (não é lacuna de teste).** `test_alert_service.py::test_reprocessar_avisa_so_quem_ainda_nao_foi_avisado`
+mostra que reprocessar a edição depois de trocar o autor cria alerta do despacho antigo para o novo autor, enquanto o
+CLAUDE.md diz que "o novo autor não recebe os alertas antigos" (o que vale no momento da edição, CA13-4). Regra a
+confirmar com David e Guilherme; por isso não há critério de aceitação sobre isso.
+
+### 9.6 Totais e indicadores da Sprint 4
+
+Contados a partir da tabela da seção 9.3. Um critério conta numa camada quando tem pelo menos um teste citado
+naquela coluna. A seção 8 não muda: os indicadores dela comparam a v1 com a v2, o que não se aplica aqui.
+
+| US | CAs | Coberto: sim | Coberto: parcial | pytest | Vitest | e2e na `main` | e2e com o PR #30 |
+|---|---|---|---|---|---|---|---|
+| US05 | 6 | 4 | 2 | 6 | 6 | 5 | 5 |
+| US08 | 5 | 5 | 0 | 5 | 3 | 3 | 3 |
+| US09 | 5 | 5 | 0 | 5 | 5 | 0 | 0 |
+| US10 | 5 | 5 | 0 | 4 | 4 | 4 | 4 |
+| US11 | 5 | 5 | 0 | 5 | 1 | 0 | 0 |
+| US12 | 5 | 5 | 0 | 4 | 5 | 0 | 5 |
+| US13 | 4 | 4 | 0 | 4 | 1 | 0 | 1 |
+| US14 | 5 | 4 | 1 | 4 | 3 | 0 | 0 |
+| **Total** | **40** | **37** | **3** | **37** | **28** | **12** | **18** |
+
+- User stories: 8. Critérios de aceitação: 40.
+- Partições novas: 6 (P57 a P62; 2 válidas, 4 inválidas). Valores-limite novos: nenhum.
+- Lacunas: 10 (G7 a G16): 2 altas, 3 médias e 5 baixas.
+
+| Indicador | Valor |
+|---|---|
+| Cobertura de requisitos (CAs com ≥ 1 teste ÷ 40) | 40/40 = 100% |
+| CAs cobertos integralmente (÷ 40) | 37/40 = 92,5% (parciais: CA05-3, CA05-4, CA14-5) |
+| CAs com teste pytest (÷ 40) | 37/40 = 92,5% |
+| CAs com teste Vitest (÷ 40) | 28/40 = 70,0% |
+| CAs com teste e2e na `main` (÷ 40) | 12/40 = 30,0% |
+| CAs com teste e2e com o PR #30 (÷ 40) | 18/40 = 45,0% |
 
