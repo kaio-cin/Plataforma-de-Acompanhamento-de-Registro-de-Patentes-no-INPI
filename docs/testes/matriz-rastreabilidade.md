@@ -1,5 +1,7 @@
 # Matriz de rastreabilidade — Sprint 3 (Parte 1)
 
+A Sprint 4 (US05 e US08 a US14) está na seção 9. As seções 1 a 8 são o registro da Sprint 3.
+
 Requisito → partições/limites → casos de teste. Projeto manual feito **antes** da geração da suíte pela LLM
 (Etapa 1); as colunas "Coberto pela v1/v2" são preenchidas nas Etapas 3 e 4.
 
@@ -239,4 +241,84 @@ cadastro inválido, e a corrida entre duas requisições com o mesmo processo.
 | Partições cobertas (÷ 56) | 52/56 = 92,9% (faltam P23, P33, P40, P44) | 56/56 = 100% |
 | Valores-limite cobertos, os dois lados (÷ 13) | 11/13 = 84,6% (falta L12; L13 só um lado) | 13/13 = 100% |
 | Casos da matriz cobertos integralmente (÷ 70) | 63/70 = 90,0% (5 não, 2 parciais) | 70/70 = 100% |
+
+## 9. Sprint 4: US05 e US08 a US14
+
+Mapeamento feito **depois** da implementação: os critérios de aceitação foram escritos a partir dos contratos
+registrados no CLAUDE.md e da tabela de funcionalidades do README, e cada critério aponta para os testes que já
+existem no back-end (pytest), no front-end (Vitest) e de ponta a ponta (Playwright). Diferente da Sprint 3, não há
+projeto prévio de casos de teste (sem IDs CT) nem comparação v1/v2. Data de corte: `main` em `eb357ed` (01/12/2026).
+
+O teste ponta a ponta da tela de alertas (`frontend/e2e/alertas.spec.js`) está no PR #30, que ainda não entrou na
+`main`. Ele é citado com a marca "pendente (PR #30)", e as contagens de e2e aparecem nas duas formas: na `main` e com
+o PR #30. O glossário de despachos (`GET /api/dispatch-codes/`) é apoio à US11, não tem user story própria e fica
+fora da matriz.
+
+### 9.1 User stories
+
+- **US05** — Como membro do NIT, quero editar os dados de um ativo já cadastrado, para manter as informações atualizadas.
+- **US08** — Como sistema, preciso baixar automaticamente a edição da RPI toda terça-feira, para manter o histórico de publicações atualizado sem intervenção manual.
+- **US09** — Como membro do NIT, quero que o sistema cruze automaticamente as publicações da RPI com os processos cadastrados, para identificar despachos relevantes sem busca manual.
+- **US10** — Como membro do NIT, quero consultar quais edições da RPI já foram processadas, para auditar o funcionamento da coleta.
+- **US11** — Como membro do NIT, quero receber um alerta por e-mail quando houver despacho relativo a um ativo cadastrado, para não perder prazos.
+- **US12** — Como membro do NIT, quero ver os alertas centralizados dentro do painel do sistema, para ter um histórico consultável além do e-mail.
+- **US13** — Como autor/inventor, quero receber notificação quando houver atualização em um processo meu, para acompanhar o andamento sem depender do NIT.
+- **US14** — Como membro do NIT ou autor, quero visualizar a linha do tempo de despachos de um processo específico, para entender seu andamento completo.
+
+### 9.2 Critérios de aceitação
+
+| ID | Critério |
+|---|---|
+| CA05-1 | Dado um ativo cadastrado, quando o NIT abre o detalhe, então vê o ativo, seja de qual autor for; quando um AUTOR abre o detalhe, então só vê os ativos vinculados a ele, e um ativo inexistente ou não vinculado responde 404 com a mesma mensagem, "Ativo não encontrado.". Sem login, 401. Um ativo antigo fora das regras do cadastro é devolvido como está gravado. |
+| CA05-2 | Dado um NIT logado e um ativo existente, quando envia a edição com todos os campos válidos, então recebe 200 com o ativo atualizado, nos mesmos campos do detalhe, e o detalhe passa a mostrar os novos valores. |
+| CA05-3 | Dado um usuário AUTOR, quando tenta editar um ativo (mesmo o próprio ou um id inexistente), então recebe 403. Sem login, 401. Dado um NIT e um id inexistente, 404 "Ativo não encontrado.". |
+| CA05-4 | Dada uma edição com algum campo fora das regras do cadastro (natureza, tamanhos, data de depósito no futuro, campo obrigatório ausente), quando o NIT salva, então recebe 422 e nada muda. Os dados válidos passam pela mesma limpeza do cadastro (espaços e número em maiúsculas). |
+| CA05-5 | Dado o campo do e-mail do autor na edição: ausente → 422 e o vínculo continua; `null` ou `""` → o vínculo é removido; autor inexistente ou que não é AUTOR → 422; troca de autor → o novo autor passa a ver o ativo e o antigo deixa de ver. |
+| CA05-6 | Dado um número de processo já cadastrado em outro ativo (comparado já normalizado, ou com a mesma formatação), quando o NIT edita, então recebe 409. Dado um ativo com despachos da RPI, trocar o número dá 409, mas mudar só a formatação (mesmo número normalizado) ou a natureza é permitido. |
+
+### 9.3 Matriz critério → testes
+
+Uma linha por critério. Colunas por camada: pytest (pasta `backend/tests/`, no formato arquivo::teste, em que
+::teste repete o arquivo anterior da mesma célula), Vitest (pasta `frontend/src/`, no formato
+arquivo › describe › teste) e e2e (pasta `frontend/e2e/`, Playwright, no mesmo formato). Testes parametrizados
+aparecem pelo nome da função, com os casos entre parênteses. "—" quer dizer nenhum teste naquela camada. Coberto:
+**sim** (todo o critério tem teste), **parcial** (parte do critério sem teste; a lacuna da seção 9.5 está indicada)
+ou **não**.
+
+| CA | pytest | Vitest | e2e | Coberto |
+|---|---|---|---|---|
+| CA05-1 | `test_assets.py::test_detalhe_nit_ve_ativo_de_outro_autor`; `::test_detalhe_autor_ve_o_proprio_ativo`; `::test_detalhe_autor_nao_ve_ativo_alheio` (de outro autor e sem autor); `::test_detalhe_de_id_inexistente_retorna_404`; `::test_detalhe_404_de_ativo_alheio_igual_ao_de_inexistente`; `::test_detalhe_sem_login_retorna_401`; `::test_detalhe_de_ativo_antigo_fora_das_regras_retorna_200`; `::test_dt13_ativo_legado_sai_como_gravado` | `api/assets.test.js › api de detalhe do ativo › busca o ativo com GET /assets/{id} e o token`; `utils/assetDetail.test.js › parseAssetId › aceita inteiros positivos` | `edicao-ativo.spec.js › Edição de ativo › cancelar volta ao detalhe`; `edicao-ativo.spec.js › Edição de ativo para o AUTOR › não vê o botão Editar e a URL de edição leva ao início` (a autora abre o detalhe do próprio ativo) | sim |
+| CA05-2 | `test_assets.py::test_edicao_nit_altera_todos_os_campos`; `::test_edicao_corrige_ativo_antigo_fora_das_regras` | `api/assets.test.js › api de edição do ativo › envia PUT /assets/{id} com o corpo em JSON e o token`; `utils/assetForm.test.js › toAssetPayload › envia exatamente as 7 chaves`; `utils/assetForm.test.js › assetToForm › guarda só as 7 chaves do formulário` | `edicao-ativo.spec.js › Edição de ativo › salvar volta ao detalhe com aviso e mantém a situação`; `edicao-ativo.spec.js › Edição de ativo › mostra a situação salva fora da lista padrão` | sim |
+| CA05-3 | `test_assets.py::test_edicao_autor_no_proprio_ativo_retorna_403`; `::test_edicao_sem_login_retorna_401`; `::test_edicao_de_id_inexistente_retorna_404` | `utils/assetForm.test.js › saveErrorFeedback na edição › 404: ativo não existe mais` | `edicao-ativo.spec.js › Edição de ativo para o AUTOR › não vê o botão Editar e a URL de edição leva ao início` | parcial: AUTOR em id inexistente não testado (G15) |
+| CA05-4 | `test_assets.py::test_edicao_com_dados_invalidos_retorna_422` (data no futuro, natureza inválida, campo obrigatório ausente); `::test_edicao_nit_altera_todos_os_campos` (limpeza de espaços e maiúsculas) | `utils/assetForm.test.js › validateAssetForm › recusa data de depósito no futuro`; `utils/assetForm.test.js › validateAssetForm › trata campo só com espaços como vazio`; `utils/assetForm.test.js › saveErrorFeedback na edição › 422 de validação: erros por campo` | — | parcial: limites de tamanho não testados na edição; campo só com espaços passa (BUG-01) (G9, G10, G16) |
+| CA05-5 | `test_assets.py::test_edicao_sem_author_email_retorna_422_e_mantem_o_vinculo`; `::test_edicao_author_email_null_ou_vazio_remove_o_vinculo` (null e vazio); `::test_edicao_com_autor_invalido_retorna_422` (inexistente e usuário NIT); `::test_edicao_troca_de_autor`; `::test_edicao_mantendo_o_mesmo_autor` | `utils/assetForm.test.js › toAssetPayload › apara o e-mail do autor`; `utils/assetForm.test.js › assetToForm › ativo sem autor vinculado deixa o e-mail em branco`; `utils/assetForm.test.js › saveErrorFeedback na edição › 422 de autor com e-mail diferente: igual ao cadastro` | `edicao-ativo.spec.js › Edição de ativo › remover o autor pede confirmação antes de salvar` | sim |
+| CA05-6 | `test_assets.py::test_edicao_com_numero_de_outro_ativo_retorna_409` (igual e outra formatação); `::test_edicao_mantendo_o_proprio_numero`; `::test_edicao_de_ativos_antigos_gemeos`; `::test_edicao_com_integrity_error_no_commit_retorna_409`; `::test_edicao_com_despacho_bloqueia_troca_do_numero`; `::test_edicao_com_despacho_permite_formatacao_e_natureza` (só formatação e natureza) | `api/assets.test.js › api de edição do ativo › repassa o status e a mensagem do 409` | `edicao-ativo.spec.js › Edição de ativo › número de outro ativo mostra o duplicado e continua na edição` | sim |
+
+### 9.4 Partições e limites da US05
+
+A edição aplica as regras do cadastro: `AssetUpdate` herda de `AssetCreate` em `backend/app/schemas/asset.py`. Por
+isso as partições P20–P51 e os limites L03–L11 e L13 da seção 3 e da seção 4 valem para a edição e não são repetidos.
+A tabela abaixo diz quais deles têm teste na edição; as lacunas estão na seção 9.5.
+
+| Partições / limites do cadastro | Teste na edição |
+|---|---|
+| P24, P26, P31 (limpeza de espaços, natureza válida, número normalizado) | `test_assets.py::test_edicao_nit_altera_todos_os_campos` |
+| P27 (natureza inválida), P35 e lado inválido do L07 (data no futuro), P56 (campo obrigatório ausente: só `status`) | `test_assets.py::test_edicao_com_dados_invalidos_retorna_422` |
+| P46 (e-mail vazio): na edição remove o vínculo; testados `null` e `""`, não `"   "` | `test_assets.py::test_edicao_author_email_null_ou_vazio_remove_o_vinculo` |
+| P47 (outro AUTOR cadastrado) | `test_assets.py::test_edicao_troca_de_autor` |
+| P49, P50 (usuário NIT, e-mail não cadastrado) | `test_assets.py::test_edicao_com_autor_invalido_retorna_422` |
+| P32 (número já cadastrado) | ver P59 abaixo |
+| P45 (e-mail ausente → sem vínculo) | não vale na edição: ausente é 422 (P57) |
+| P20–P23, P28–P30, P33, P37–P44, P48, P51; L03–L06, L08–L11, L13; lado válido do L07 (hoje) | sem teste na edição (G10); P23, P33, P40 e P44 são as partições do BUG-01 (G9) |
+
+Partições próprias da edição (continuam a numeração da seção 3):
+
+| ID | Variável | Partição | Tipo | Representante | Resultado esperado | Teste |
+|---|---|---|---|---|---|---|
+| P57 | e-mail do autor (edição) | campo ausente do corpo | inválida | corpo sem `author_email` | 422, vínculo mantido | `test_assets.py::test_edicao_sem_author_email_retorna_422_e_mantem_o_vinculo` |
+| P58 | nº do processo (edição) | o do próprio ativo, igual ou com outra formatação | válida | "br10.2023.000001-1" | 200 | `test_assets.py::test_edicao_mantendo_o_proprio_numero` |
+| P59 | nº do processo (edição) | o de outro ativo, igual ou com outra formatação | inválida | "BR51.2024.000002-2" | 409 | `test_assets.py::test_edicao_com_numero_de_outro_ativo_retorna_409` |
+| P60 | nº do processo (edição) | outro número, em ativo com despachos da RPI | inválida | "BR 10 2023 000009-9" | 409 | `test_assets.py::test_edicao_com_despacho_bloqueia_troca_do_numero` |
+| P61 | nº do processo / natureza (edição) | só a formatação ou a natureza, em ativo com despachos | válida | "BR10.2023.000001-1" | 200 | `test_assets.py::test_edicao_com_despacho_permite_formatacao_e_natureza` |
+| P62 | id do ativo (edição) | inexistente | inválida | 99999 | 404 | `test_assets.py::test_edicao_de_id_inexistente_retorna_404` |
 
