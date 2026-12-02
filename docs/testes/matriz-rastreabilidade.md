@@ -432,21 +432,21 @@ confirmar com David e Guilherme; por isso não há critério de aceitação sobr
 Contados a partir da tabela da seção 9.3. Um critério conta numa camada quando tem pelo menos um teste citado
 naquela coluna. A seção 8 não muda: os indicadores dela comparam a v1 com a v2, o que não se aplica aqui.
 
-| US | CAs | Coberto: sim | Coberto: parcial | pytest | Vitest | e2e na `main` | e2e com o PR #30 |
-|---|---|---|---|---|---|---|---|
-| US05 | 6 | 4 | 2 | 6 | 6 | 5 | 5 |
-| US08 | 5 | 5 | 0 | 5 | 3 | 3 | 3 |
-| US09 | 5 | 5 | 0 | 5 | 5 | 0 | 0 |
-| US10 | 5 | 5 | 0 | 4 | 4 | 4 | 4 |
-| US11 | 5 | 5 | 0 | 5 | 1 | 0 | 0 |
-| US12 | 5 | 5 | 0 | 4 | 5 | 0 | 5 |
-| US13 | 4 | 4 | 0 | 4 | 1 | 0 | 1 |
-| US14 | 5 | 4 | 1 | 4 | 3 | 0 | 0 |
-| **Total** | **40** | **37** | **3** | **37** | **28** | **12** | **18** |
+| US | CAs | Coberto: sim | Coberto: parcial | pytest | Vitest | e2e |
+|---|---|---|---|---|---|---|
+| US05 | 6 | 4 | 2 | 6 | 6 | 5 |
+| US08 | 5 | 5 | 0 | 5 | 3 | 3 |
+| US09 | 5 | 5 | 0 | 5 | 5 | 0 |
+| US10 | 5 | 5 | 0 | 4 | 4 | 4 |
+| US11 | 5 | 5 | 0 | 5 | 1 | 0 |
+| US12 | 5 | 5 | 0 | 4 | 5 | 5 |
+| US13 | 4 | 4 | 0 | 4 | 1 | 1 |
+| US14 | 5 | 4 | 1 | 4 | 3 | 0 |
+| **Total** | **40** | **37** | **3** | **37** | **28** | **18** |
 
 - User stories: 8. Critérios de aceitação: 40.
 - Partições novas: 6 (P57 a P62; 2 válidas, 4 inválidas). Valores-limite novos: nenhum.
-- Lacunas: 10 (G7 a G16): 2 altas, 3 médias e 5 baixas.
+- Lacunas: 10 (G7 a G16), uma fechada (G8) e 9 abertas: 1 alta, 3 médias e 5 baixas.
 
 | Indicador | Valor |
 |---|---|
@@ -454,6 +454,5 @@ naquela coluna. A seção 8 não muda: os indicadores dela comparam a v1 com a v
 | CAs cobertos integralmente (÷ 40) | 37/40 = 92,5% (parciais: CA05-3, CA05-4, CA14-5) |
 | CAs com teste pytest (÷ 40) | 37/40 = 92,5% |
 | CAs com teste Vitest (÷ 40) | 28/40 = 70,0% |
-| CAs com teste e2e na `main` (÷ 40) | 12/40 = 30,0% |
-| CAs com teste e2e com o PR #30 (÷ 40) | 18/40 = 45,0% |
+| CAs com teste e2e (÷ 40) | 18/40 = 45,0% |
 
