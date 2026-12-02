@@ -39,9 +39,6 @@ EDICAO = {
     "author_email": "autora@teste.edu.br",
 }
 
-# Os casos marcados ainda passam pelo BUG-01: o tamanho é conferido antes de limpar os espaços.
-BUG_01 = pytest.mark.xfail(strict=True, raises=AssertionError, reason="BUG-01")
-
 
 def _cadastrar(client: TestClient, **campos: object):
     return client.post("/api/assets/", json={**NOVO_ATIVO, **campos}, headers=auth_header(client, NIT))
@@ -66,7 +63,6 @@ def _gravado(db_session: Session, asset_id: int) -> dict[str, str]:
 
 
 # US05 / CA05-4 — partição inválida: campo só com espaços (tamanho bruto ≥ mínimo)
-@BUG_01
 @pytest.mark.parametrize(
     ("campo", "valor"),
     [("title", "     "), ("process_number", "       "), ("status", "    "), ("authors", "    ")],
@@ -84,7 +80,6 @@ def test_edicao_com_campo_so_com_espacos_retorna_422(
 
 
 # US05 / CA05-4 — valor-limite (L13) na edição: 2 caracteres efetivos com espaços nas bordas
-@BUG_01
 def test_edicao_com_titulo_de_2_caracteres_efetivos_retorna_422(
     client: TestClient, db_session: Session, assets
 ) -> None:
@@ -100,7 +95,6 @@ def test_edicao_com_titulo_de_2_caracteres_efetivos_retorna_422(
 
 
 # US04 — CA04-3, CA04-4, CA04-7, CA04-8 — partição inválida: só tabulação e quebra de linha, ou só espaço não separável
-@BUG_01
 @pytest.mark.parametrize("valor", ["\t\n\t\n\t\n", " " * 6], ids=["tab_e_quebra_de_linha", "espaco_nao_separavel"])
 @pytest.mark.parametrize("campo", CAMPOS_DE_TEXTO)
 def test_cadastro_com_campo_so_de_caracteres_de_espaco_retorna_422(
@@ -116,7 +110,6 @@ def test_cadastro_com_campo_so_de_caracteres_de_espaco_retorna_422(
 
 
 # US04 — CA04-4, CA04-7, CA04-8 — valor-limite superior efetivo: máximo + espaços nas bordas → 201, gravado limpo
-@BUG_01
 @pytest.mark.parametrize(
     ("campo", "maximo", "gravado"),
     [

@@ -27,14 +27,8 @@ ATIVO_VALIDO = {
     "authors": "Fulano de Tal, Beltrana Souza",
 }
 
-# Revisão da equipe: os casos abaixo expõem o BUG-01 (docs/testes/defeitos.md). O oráculo continua sendo o do
-# requisito (422 / 200); o xfail estrito documenta o defeito conhecido e passa a falhar assim que ele for corrigido,
-# obrigando a remover a marcação.
-BUG_01 = pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="BUG-01: tamanho mínimo é validado antes de normalizar os espaços (docs/testes/defeitos.md)",
-)
+# Revisão da equipe: os casos de G1 e G2 expuseram o BUG-01 (docs/testes/defeitos.md) e ficaram com xfail estrito
+# até a correção. O oráculo é o do requisito (422 / 200) e não mudou; com o defeito corrigido, a marcação saiu.
 
 
 @pytest.fixture
@@ -62,7 +56,6 @@ def _cadastrar(api: TestClient, headers: dict[str, str], **campos):
 
 
 # G1 / US04 — CA04-3, CA04-4, CA04-7, CA04-8 — partição inválida: campo só com espaços (tamanho bruto ≥ mínimo)
-@BUG_01
 @pytest.mark.parametrize(
     ("campo", "valor"),
     [
@@ -79,7 +72,6 @@ def test_campo_so_com_espacos_retorna_422(api: TestClient, nit, campo: str, valo
 
 
 # G1 / US06 — CA06-1 — partição inválida no cadastro não pode derrubar a listagem da carteira
-@BUG_01
 def test_cadastro_invalido_nao_deixa_a_carteira_indisponivel(api: TestClient, nit, assets) -> None:
     _cadastrar(api, nit, title="     ")
 
@@ -93,7 +85,6 @@ def test_cadastro_invalido_nao_deixa_a_carteira_indisponivel(api: TestClient, ni
 
 
 # G2 / US04 — CA04-3 — valor-limite (L13): 2 caracteres efetivos com espaços nas bordas → 422
-@BUG_01
 def test_titulo_com_2_caracteres_efetivos_retorna_422(api: TestClient, nit) -> None:
     response = _cadastrar(api, nit, title="  ab  ")
 
@@ -109,7 +100,6 @@ def test_titulo_com_3_caracteres_efetivos_e_aceito_e_normalizado(api: TestClient
 
 
 # G2 / US04 — CA04-3 — valor-limite superior efetivo: 500 caracteres + espaços nas bordas → 201
-@BUG_01
 def test_titulo_com_500_caracteres_efetivos_e_espacos_nas_bordas_e_aceito(api: TestClient, nit) -> None:
     response = _cadastrar(api, nit, title="  " + "a" * 500 + "  ")
 
