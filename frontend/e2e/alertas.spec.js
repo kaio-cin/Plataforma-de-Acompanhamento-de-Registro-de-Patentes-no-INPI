@@ -1,0 +1,112 @@
+// Tela de alertas (US12): sino com o contador de não lidos, abas e "Marcar como lido".
+// Os alertas vêm de backend/app/seed_e2e.py, gravado ao subir a API (ver playwright.config.js): o NIT tem
+// 5 alertas (3 exigem ação) e a autora, 2 (1 exige ação). Só o NIT marca alertas como lidos. Por isso os
+// não lidos do NIT são sempre conferidos em relação ao que a tela mostra (retries e --repeat-each rodam
+// sobre o banco já alterado), e os da autora, que nunca mudam, têm valor fixo.
+import { expect, test } from '@playwright/test'
+
+import { AUTORA, login, NIT } from './helpers'
+
+const PURIFICACAO = 'Processo de purificação de água por membranas'
+const AGROTRACK = 'Aplicativo de monitoramento de safra — AgroTrack'
+
+// O selo do prazo depende do dia no navegador: todos os testes rodam em 01/12/2026, meio-dia em Brasília.
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00-03:00'))
+})
+
+/** Sininho da barra superior; o nome acessível traz a contagem ("Alertas: 2 não lidos"). */
+const bell = (page) => page.getByRole('banner').getByRole('link', { name: /^Alertas: / })
+
+/** Nome acessível do sino com `n` alertas não lidos. */
+const bellName = (n) => (n === 0 ? 'Alertas: nenhum não lido' : `Alertas: ${n} não ${n === 1 ? 'lido' : 'lidos'}`)
+
+const tab = (page, label) =>
+  page.getByRole('tablist', { name: 'Filtrar alertas' }).getByRole('tab', { name: new RegExp(`^${label}`) })
+
+/** Alertas da lista visível (aba atual). */
+const items = (page) => page.getByRole('main').getByRole('listitem')
+
+/** Alerta de um ativo com um código de despacho (o texto do item começa pelo código). */
+const alertItem = (page, title, code) =>
+  items(page)
+    .filter({ hasText: title })
+    .filter({ hasText: new RegExp(`^${code.replaceAll('.', '\\.')}\\D`) })
+
+const unreadMarks = (page) => items(page).getByText('Não lido', { exact: true })
+
+/** Número mostrado na aba ("Não lidos5" → 5). */
+async function tabCount(page, label) {
+  const text = await tab(page, label).textContent()
+  return Number(text.match(/(\d+)$/)[1])
+}
+
+/** Abre a tela de alertas e espera a lista carregar. */
+async function openAlerts(page, total) {
+  await page.goto('/alertas')
+  await expect(page.getByRole('heading', { level: 1, name: 'Alertas' })).toBeVisible()
+  await expect(page.getByText(`Mostrando ${total} de ${total}`)).toBeVisible()
+}
+
+test.describe('Alertas: sino', () => {
+  test('o sino do NIT leva aos alertas e conta os não lidos', async ({ page }) => {
+    await login(page, NIT)
+
+    await bell(page).click()
+    await expect(page).toHaveURL(/\/alertas$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Alertas' })).toBeVisible()
+    await expect(page.getByText('Mostrando 5 de 5')).toBeVisible()
+    await expect(bell(page)).toHaveAttribute('aria-current', 'page')
+
+    const unread = await tabCount(page, 'Não lidos')
+    expect(unread, 'o NIT precisa ter algum alerta não lido').toBeGreaterThan(0)
+    await expect(bell(page)).toHaveAccessibleName(bellName(unread))
+    await expect(unreadMarks(page)).toHaveCount(unread)
+  })
+
+  test('o sino da autora mostra 2 não lidos', async ({ page }) => {
+    await login(page, AUTORA)
+
+    await expect(bell(page)).toHaveAccessibleName('Alertas: 2 não lidos')
+    await expect(bell(page)).toHaveText('2')
+  })
+})
+
+test.describe('Alertas: abas', () => {
+  test('as abas filtram os alertas do NIT', async ({ page }) => {
+    await login(page, NIT)
+    await openAlerts(page, 5)
+
+    await expect(tab(page, 'Todos')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(page, 'Todos')).toHaveText(/^Todos\s*5$/)
+    await expect(tab(page, 'Exigem ação')).toHaveText(/^Exigem ação\s*3$/)
+    await expect(items(page)).toHaveCount(5)
+
+    await tab(page, 'Exigem ação').click()
+    await expect(tab(page, 'Exigem ação')).toHaveAttribute('aria-selected', 'true')
+    await expect(tab(page, 'Todos')).toHaveAttribute('aria-selected', 'false')
+    await expect(page.getByText('Mostrando 3 de 5')).toBeVisible()
+    await expect(items(page)).toHaveCount(3)
+    await expect(items(page).filter({ hasText: PURIFICACAO })).toHaveCount(2)
+    await expect(alertItem(page, AGROTRACK, '082')).toBeVisible()
+    await expect(items(page).getByText('Informativo', { exact: true })).toHaveCount(0)
+
+    await tab(page, 'Não lidos').click()
+    await expect(tab(page, 'Não lidos')).toHaveAttribute('aria-selected', 'true')
+    const unread = await tabCount(page, 'Não lidos')
+    await expect(page.getByText(`Mostrando ${unread} de 5`)).toBeVisible()
+    await expect(items(page)).toHaveCount(unread)
+    await expect(unreadMarks(page)).toHaveCount(unread)
+  })
+
+  test('em 01/12/2026, cada alerta do NIT mostra o seu prazo', async ({ page }) => {
+    await login(page, NIT)
+    await openAlerts(page, 5)
+
+    await expect(alertItem(page, PURIFICACAO, '2.5')).toContainText('Prazo vencido há 19 dias')
+    await expect(alertItem(page, PURIFICACAO, '3.1')).toContainText('Exige ação · prazo no despacho')
+    await expect(alertItem(page, AGROTRACK, '082')).toContainText('Prazo: 16 jan 2027')
+    await expect(alertItem(page, AGROTRACK, '090')).toContainText('Informativo')
+    await expect(alertItem(page, 'Software de gestão acadêmica — SIGA', '730')).toContainText('Informativo')
+  })
+})
