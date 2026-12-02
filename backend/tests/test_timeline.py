@@ -216,7 +216,7 @@ def test_edicao_com_status_erro_mantem_despachos_ja_gravados(client: TestClient,
 
 
 def test_ativo_antigo_fora_das_regras_tem_linha_do_tempo(client: TestClient, db_session: Session, users) -> None:
-    # A DT-13 derruba o GET do detalhe, mas não a linha do tempo, que não serializa o ativo.
+    # Ativo fora das regras do cadastro: a linha do tempo não serializa o ativo e responde normalmente (DT-13).
     antigo = Asset(
         title="X",
         asset_type=AssetType.PATENTE,

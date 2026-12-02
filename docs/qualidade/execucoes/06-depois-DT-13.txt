@@ -1,0 +1,84 @@
+# Depois de DT-13 (remoção da herança inadequada: AssetRead herda de BaseModel, como AlertRead)
+# Comando nas duas execuções, a partir de backend/:
+$ env -u TEST_POSTGRES_URL .venv/bin/python -m pytest   # suíte completa (tests/test_*.py + tests/v2)
+
+# Antes
+# commit base: 5d90a5c  |  2026-12-01, por volta de 01:15
+# saída recuperada do terminal após o reinício da máquina
+tests/test_alert_emails.py ..........                                    [  1%]
+tests/test_alert_message.py .....                                        [  2%]
+tests/test_alert_service.py .......................                      [  5%]
+tests/test_alerts_api.py ......................                          [  8%]
+tests/test_assets.py ......................xxxxxxxxxxxx................. [ 16%]
+...................                                                      [ 19%]
+tests/test_auth.py .........                                             [ 20%]
+tests/test_config_database.py ..............                             [ 22%]
+tests/test_cors.py ...xx...                                              [ 23%]
+tests/test_create_user.py ....................                           [ 26%]
+tests/test_dispatch_codes_api.py ........                                [ 27%]
+tests/test_dispatch_codes_data.py .....................                  [ 30%]
+tests/test_email_service.py ..........                                   [ 32%]
+tests/test_esquema_banco.py ......                                       [ 33%]
+tests/test_models_rpi.py .................                               [ 35%]
+tests/test_postgresql.py sssss                                           [ 36%]
+tests/test_process_number.py ..............                              [ 38%]
+tests/test_rpi_api.py ..........................                         [ 42%]
+tests/test_rpi_download.py .........................................     [ 48%]
+tests/test_rpi_job.py ................................                   [ 52%]
+tests/test_rpi_parser.py ............................................... [ 59%]
+..                                                                       [ 60%]
+tests/test_rpi_processing.py ......................................      [ 65%]
+tests/test_scheduler.py ......                                           [ 66%]
+tests/test_seed.py .....                                                 [ 67%]
+tests/test_seed_codes.py ............................................... [ 74%]
+...............                                                          [ 76%]
+tests/test_seed_demo.py ..............................                   [ 80%]
+tests/test_timeline.py ............................                      [ 84%]
+tests/v2/test_v2_ativos.py ............................................. [ 91%]
+........                                                                 [ 92%]
+tests/v2/test_v2_autenticacao.py ...................                     [ 95%]
+tests/v2/test_v2_lacunas.py xxxxxx.x......                               [ 97%]
+tests/v2/test_v2_perfis_sessao.py .................                      [100%]
+
+============ 656 passed, 5 skipped, 21 xfailed in 288.15s (0:04:48) ============
+
+# Depois
+# commit base: eae05d8, com a correção aplicada e ainda não commitada; hash resultante: 13ef647  |  2026-12-01 20:53
+# A base inclui os merges dos PRs #26, #27 e #28, que mudaram apenas frontend, README e CLAUDE.md:
+# git diff --stat 5d90a5c eae05d8 -- backend sai vazio.
+tests/test_alert_emails.py ..........                                    [  1%]
+tests/test_alert_message.py .....                                        [  2%]
+tests/test_alert_service.py .......................                      [  5%]
+tests/test_alerts_api.py ......................                          [  8%]
+tests/test_assets.py ................................................... [ 16%]
+...................                                                      [ 19%]
+tests/test_auth.py .........                                             [ 20%]
+tests/test_config_database.py ..............                             [ 22%]
+tests/test_cors.py ........                                              [ 23%]
+tests/test_create_user.py ....................                           [ 26%]
+tests/test_dispatch_codes_api.py ........                                [ 27%]
+tests/test_dispatch_codes_data.py .....................                  [ 30%]
+tests/test_email_service.py ..........                                   [ 32%]
+tests/test_esquema_banco.py ......                                       [ 33%]
+tests/test_models_rpi.py .................                               [ 35%]
+tests/test_postgresql.py sssss                                           [ 36%]
+tests/test_process_number.py ..............                              [ 38%]
+tests/test_rpi_api.py ..........................                         [ 42%]
+tests/test_rpi_download.py .........................................     [ 48%]
+tests/test_rpi_job.py ................................                   [ 52%]
+tests/test_rpi_parser.py ............................................... [ 59%]
+..                                                                       [ 60%]
+tests/test_rpi_processing.py ......................................      [ 65%]
+tests/test_scheduler.py ......                                           [ 66%]
+tests/test_seed.py .....                                                 [ 67%]
+tests/test_seed_codes.py ............................................... [ 74%]
+...............                                                          [ 76%]
+tests/test_seed_demo.py ..............................                   [ 80%]
+tests/test_timeline.py ............................                      [ 84%]
+tests/v2/test_v2_ativos.py ............................................. [ 91%]
+........                                                                 [ 92%]
+tests/v2/test_v2_autenticacao.py ...................                     [ 95%]
+tests/v2/test_v2_lacunas.py xxxxxx.x......                               [ 97%]
+tests/v2/test_v2_perfis_sessao.py .................                      [100%]
+
+============ 670 passed, 5 skipped, 7 xfailed in 280.11s (0:04:40) =============
