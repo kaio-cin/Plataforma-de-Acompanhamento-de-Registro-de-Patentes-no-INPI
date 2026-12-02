@@ -53,8 +53,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Recria o banco de testes com os dados de demonstração e sobe a API.
-      command: `${python} -m app.seed --reset && ${python} -m uvicorn app.main:app --port ${API_PORT}`,
+      // Recria o banco de testes com os dados de demonstração, grava os despachos e alertas do e2e
+      // (app/seed_e2e.py, que só grava no e2e.db) e sobe a API.
+      command: `${python} -m app.seed --reset && ${python} -m app.seed_e2e && ${python} -m uvicorn app.main:app --port ${API_PORT}`,
       cwd: backendDir,
       url: `${API_URL}/api/health`,
       env: {
@@ -63,6 +64,8 @@ export default defineConfig({
         PYTHONIOENCODING: 'utf-8',
         // O e2e nunca pode acessar o INPI, mesmo que o ambiente local ligue o agendador.
         RPI_SCHEDULER_ENABLED: 'false',
+        // Nem e-mail: a API lê o backend/.env, que pode ter SMTP de verdade. Vazio, o e-mail só é impresso.
+        SMTP_HOST: '',
       },
       reuseExistingServer: false,
       timeout: 60_000,
