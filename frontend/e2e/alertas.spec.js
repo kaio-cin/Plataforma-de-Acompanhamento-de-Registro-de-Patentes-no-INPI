@@ -110,3 +110,43 @@ test.describe('Alertas: abas', () => {
     await expect(alertItem(page, 'Software de gestão acadêmica — SIGA', '730')).toContainText('Informativo')
   })
 })
+
+test.describe('Alertas: marcar como lido', () => {
+  test('marcar como lido tira o alerta da aba Não lidos e atualiza o sino', async ({ page }) => {
+    await login(page, NIT)
+    await openAlerts(page, 5)
+
+    const unread = await tabCount(page, 'Não lidos')
+    expect(unread, 'o NIT precisa ter algum alerta não lido').toBeGreaterThan(0)
+    await expect(bell(page)).toHaveAccessibleName(bellName(unread))
+
+    await tab(page, 'Não lidos').click()
+    await expect(items(page)).toHaveCount(unread)
+
+    // O primeiro alerta ainda não lido: ao repetir o teste sobre o mesmo banco, é outro alerta.
+    const first = items(page).first()
+    const title = await first.getByRole('link').textContent()
+    const code = (await first.textContent()).match(/^\d+(?:\.\d+)*/)[0]
+    await first.getByRole('button', { name: 'Marcar como lido' }).click()
+
+    // Sem recarregar: o item sai da aba e o sino desconta.
+    await expect(items(page)).toHaveCount(unread - 1)
+    await expect(page.getByText(`Mostrando ${unread - 1} de 5`)).toBeVisible()
+    await expect(tab(page, 'Não lidos')).toHaveText(new RegExp(`^Não lidos\\s*${unread - 1}$`))
+    await expect(bell(page)).toHaveAccessibleName(bellName(unread - 1))
+    await expect(tab(page, 'Todos')).toHaveText(/^Todos\s*5$/)
+
+    // Na aba Todos, o alerta continua, agora como lido.
+    await tab(page, 'Todos').click()
+    const marked = alertItem(page, title, code)
+    await expect(marked.getByText('Lido', { exact: true })).toBeVisible()
+    await expect(marked.getByRole('button', { name: 'Marcar como lido' })).toHaveCount(0)
+    await expect(marked.getByText('Não lido', { exact: true })).toHaveCount(0)
+
+    // A leitura foi gravada: depois de recarregar, continua lido.
+    await page.reload()
+    await expect(page.getByText('Mostrando 5 de 5')).toBeVisible()
+    await expect(bell(page)).toHaveAccessibleName(bellName(unread - 1))
+    await expect(marked.getByText('Lido', { exact: true })).toBeVisible()
+  })
+})
