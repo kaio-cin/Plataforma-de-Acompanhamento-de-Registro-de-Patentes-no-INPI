@@ -41,16 +41,23 @@ class AssetBase(BaseModel):
         examples=["Fernanda Lima Costa, Rodrigo A. Nascimento"],
     )
 
-    @field_validator("title", "status", "authors")
+    # Os validadores rodam em mode="before", antes de min_length e max_length: os limites valem para o texto já
+    # limpo, e um campo só com espaços fica vazio e é recusado (BUG-01). Valor que não é texto segue sem mudança
+    # para a validação normal, que responde com o erro de tipo (string_type).
+    @field_validator("title", "status", "authors", mode="before")
     @classmethod
-    def _strip(cls, value: str) -> str:
-        return _collapse_spaces(value)
+    def _strip(cls, value: object) -> object:
+        if isinstance(value, str):
+            return _collapse_spaces(value)
+        return value
 
-    @field_validator("process_number")
+    @field_validator("process_number", mode="before")
     @classmethod
-    def _normalize_process_number(cls, value: str) -> str:
+    def _normalize_process_number(cls, value: object) -> object:
         # Padroniza para casar com o número publicado na RPI: maiúsculas e espaços simples.
-        return _collapse_spaces(value).upper()
+        if isinstance(value, str):
+            return _collapse_spaces(value).upper()
+        return value
 
 
 class AssetCreate(AssetBase):

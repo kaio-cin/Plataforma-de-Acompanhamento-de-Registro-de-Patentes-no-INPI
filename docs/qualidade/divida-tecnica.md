@@ -29,7 +29,7 @@ Todos os itens foram confirmados por leitura do código. Status atualizado no Pa
 
 O BUG-01 (espaços burlam o tamanho mínimo) **não** está nesta lista porque corrigi-lo muda o comportamento: é defeito,
 não dívida, e está em `docs/testes/defeitos.md`. Dois itens daqui pioram o efeito dele: DT-01 (o mesmo limite em dois
-lugares) e DT-13 (a saída revalida a entrada e derruba a listagem).
+lugares) e DT-13 (a saída revalida a entrada e derruba a listagem). O BUG-01 foi corrigido no `eed7850`.
 
 ## Itens escolhidos para refatorar (Passo 3)
 
