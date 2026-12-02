@@ -5,7 +5,7 @@
 | Campo | Valor |
 |---|---|
 | Encontrado por | Suíte v1 (LLM): `test_titulo_com_menos_de_3_caracteres_efetivos_retorna_422`. Ampliado pela v2 (partições "só espaços" de título, processo, situação e autores). |
-| User story / critério | US04 — CA04-3, CA04-4, CA04-7, CA04-8; efeito colateral em US06 — CA06-1 |
+| User story / critério | US04 — CA04-3, CA04-4, CA04-7, CA04-8; efeito colateral em US06 — CA06-1; o mesmo efeito aparece na edição de ativo, US05 — CA05-4 (sem teste na edição: lacuna G9, seção 9.5 da matriz de rastreabilidade) |
 | Severidade | **Média**: grava o ativo com campo vazio; a listagem não cai mais por causa disso. |
 | Local | `backend/app/schemas/asset.py` — `AssetBase` (`Field(min_length=…)` + `@field_validator` em modo *after*) |
 | Status | Aberto (testes da v2 marcados com `xfail(strict=True)` apontando para este item) |
