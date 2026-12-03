@@ -42,8 +42,10 @@ def action_and_deadline(code: DispatchCode | None, publication_date: date) -> tu
 def create_alerts_for(db: Session, dispatch: Dispatch) -> list[Alert]:
     """Cria um alerta do despacho para cada usuário NIT e para o autor vinculado ao ativo (US13).
 
-    - Ninguém recebe dois alertas do mesmo despacho: o autor que também é NIT recebe um só, e
-      chamar de novo (reprocessar a edição) não repete quem já foi avisado.
+    - Os alertas nascem uma única vez, quando o despacho é gravado: se ele já tem qualquer alerta,
+      não cria nenhum. Um NIT cadastrado depois e um autor vinculado depois não recebem os alertas
+      antigos. Despacho sem nenhum alerta ainda recebe.
+    - Ninguém recebe dois alertas do mesmo despacho: o autor que também é NIT recebe um só.
     - Despacho com código fora do glossário vira alerta informativo, sem prazo.
     - Só exige ação e só tem prazo o despacho cujo código exige ação.
     - Não faz commit nem envia e-mail: quem chama decide quando gravar a edição inteira.
@@ -53,6 +55,9 @@ def create_alerts_for(db: Session, dispatch: Dispatch) -> list[Alert]:
     # Garante que o despacho tenha id e que ativo e código possam ser carregados.
     db.flush()
 
+    if db.scalar(select(Alert.id).where(Alert.dispatch_id == dispatch.id).limit(1)) is not None:
+        return []
+
     recipients: dict[int, User] = {
         user.id: user for user in db.scalars(select(User).where(User.role == UserRole.NIT).order_by(User.id))
     }
@@ -60,14 +65,11 @@ def create_alerts_for(db: Session, dispatch: Dispatch) -> list[Alert]:
     if author is not None:
         recipients.setdefault(author.id, author)
 
-    already_alerted = set(db.scalars(select(Alert.user_id).where(Alert.dispatch_id == dispatch.id)))
-
     requires_action, deadline = action_and_deadline(dispatch.dispatch_code, dispatch.publication_date)
 
     created = [
         Alert(user=user, dispatch=dispatch, requires_action=requires_action, deadline=deadline)
-        for user_id, user in recipients.items()
-        if user_id not in already_alerted
+        for user in recipients.values()
     ]
     db.add_all(created)
     db.flush()

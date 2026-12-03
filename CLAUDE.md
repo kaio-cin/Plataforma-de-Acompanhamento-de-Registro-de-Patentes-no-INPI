@@ -98,7 +98,7 @@ Models da RPI (Fred, devem entrar na `main` primeiro):
 
 Model `Alert` (David): destinatário, despacho, ativo, tipo (informativo ou exige ação), prazo (publicação + `prazo_dias`), lido, e-mail enviado.
 
-Função usada pela frente da RPI: `create_alerts_for(db, dispatch)`, no módulo de alertas (David). Cria um alerta para cada usuário NIT e para o autor vinculado ao ativo.
+Função usada pela frente da RPI: `create_alerts_for(db, dispatch)`, no módulo de alertas (David). Cria um alerta para cada usuário NIT e para o autor vinculado ao ativo. Os alertas de um despacho nascem uma única vez, quando ele é gravado: se o despacho já tem qualquer alerta, `create_alerts_for` não cria nenhum (NIT cadastrado depois e autor vinculado depois não recebem alertas antigos). Despacho sem nenhum alerta ainda recebe.
 
 Formato JSON de `/rpi/editions`: definido e validado pelo front (ver "Coleta da RPI" abaixo).
 
