@@ -54,12 +54,21 @@ export function TextField({ label, required, hint, error, icon, mono = false, cl
   )
 }
 
-export function SelectField({ label, required, hint, error, className, options, ...selectProps }) {
+/**
+ * `placeholder` (opcional) acrescenta no topo uma opção desativada de valor vazio: aparece quando
+ * o valor é '' e não pode ser escolhida de volta.
+ */
+export function SelectField({ label, required, hint, error, className, options, placeholder, ...selectProps }) {
   return (
     <FieldShell label={label} required={required} hint={hint} error={error} className={className}>
       {(a11y) => (
         <>
           <select {...selectProps} {...a11y} className={`${CONTROL} cursor-pointer`}>
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            )}
             {options.map((option) => (
               <option key={option} value={option}>
                 {option}

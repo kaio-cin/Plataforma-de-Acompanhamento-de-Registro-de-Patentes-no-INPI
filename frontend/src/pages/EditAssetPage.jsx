@@ -22,6 +22,7 @@ import {
   authorConfirmText,
   isStatusOutsideList,
   STATUS_OUTSIDE_LIST_HINT,
+  STATUS_PLACEHOLDER,
   statusOptions,
 } from '../utils/assetForm'
 
@@ -49,6 +50,8 @@ function EditAssetForm({ id, asset }) {
 
   // Opções a partir da situação carregada: o valor salvo continua disponível mesmo depois de trocado.
   const [options] = useState(() => statusOptions(asset.status))
+  // Ativo gravado sem situação: o select começa em "Selecione a situação", e não em "Depositado".
+  const [statusPlaceholder] = useState(() => (asset.status?.trim() ? undefined : STATUS_PLACEHOLDER))
   const change = authorChange(initialAuthorEmail, form.author_email)
 
   const [confirming, setConfirming] = useState(false)
@@ -165,6 +168,7 @@ function EditAssetForm({ id, asset }) {
           <AssetFormFields
             bind={bindField}
             statusOptions={options}
+            statusPlaceholder={statusPlaceholder}
             statusHint={isStatusOutsideList(form.status) ? STATUS_OUTSIDE_LIST_HINT : undefined}
             authorHint={authorChangeHint(change, initialAuthorEmail)}
           />

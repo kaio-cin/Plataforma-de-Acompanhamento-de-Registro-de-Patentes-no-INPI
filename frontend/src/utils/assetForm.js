@@ -13,15 +13,20 @@ export const EMPTY_ASSET_FORM = {
   author_email: '',
 }
 
+// Na ordem dos campos na tela.
 export const REQUIRED_FIELDS = {
-  title: 'Informe o título do ativo.',
   process_number: 'Informe o número do processo.',
+  title: 'Informe o título do ativo.',
   deposit_date: 'Informe a data de depósito.',
+  status: 'Informe a situação.',
   authors: 'Informe ao menos um inventor/autor.',
 }
 
 /** Dica do campo de situação quando o valor salvo não está na lista sugerida. */
 export const STATUS_OUTSIDE_LIST_HINT = 'Situação registrada fora da lista padrão; mantida até você escolher outra.'
+
+/** Primeira opção do campo de situação na edição de um ativo gravado sem situação. */
+export const STATUS_PLACEHOLDER = 'Selecione a situação'
 
 /** Aviso da edição quando o PUT responde 404: a tela usa a constante para oferecer o link da carteira. */
 export const ASSET_GONE_MESSAGE = 'Este ativo não existe mais.'
@@ -57,22 +62,29 @@ export function toAssetPayload(form) {
   }
 }
 
-/** Valores do formulário a partir do ativo vindo da API (sem id e sem author_user_id). */
+/**
+ * Valores do formulário a partir do ativo vindo da API (sem id e sem author_user_id).
+ * Situação vazia ou só com espaços vira '': assim o select mostra o placeholder, e não a
+ * primeira situação da lista.
+ */
 export function assetToForm(asset) {
   return {
     title: asset.title,
     asset_type: asset.asset_type,
     process_number: asset.process_number,
     deposit_date: asset.deposit_date,
-    status: asset.status,
+    status: asset.status?.trim() ? asset.status : '',
     authors: asset.authors,
     author_email: asset.author_email ?? '',
   }
 }
 
-/** Indica se a situação salva está fora da lista sugerida (a API aceita texto livre). */
+/**
+ * Indica se a situação salva está fora da lista sugerida (a API aceita texto livre).
+ * Vazia ou só com espaços não conta: é situação não informada.
+ */
 export function isStatusOutsideList(current) {
-  return Boolean(current) && !ASSET_STATUSES.includes(current)
+  return Boolean(current?.trim()) && !ASSET_STATUSES.includes(current)
 }
 
 /**

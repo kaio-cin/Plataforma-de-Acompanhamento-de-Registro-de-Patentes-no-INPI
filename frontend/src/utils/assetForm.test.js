@@ -13,6 +13,7 @@ import {
   REQUIRED_FIELDS,
   saveErrorFeedback,
   STATUS_OUTSIDE_LIST_HINT,
+  STATUS_PLACEHOLDER,
   statusOptions,
   toAssetPayload,
   validateAssetForm,
@@ -49,14 +50,22 @@ describe('EMPTY_ASSET_FORM e REQUIRED_FIELDS', () => {
     })
   })
 
-  it('exige título, número, data de depósito e autores', () => {
-    expect(Object.keys(REQUIRED_FIELDS)).toEqual(['title', 'process_number', 'deposit_date', 'authors'])
+  it('exige número, título, data de depósito, situação e autores, na ordem dos campos na tela', () => {
+    expect(Object.keys(REQUIRED_FIELDS)).toEqual(['process_number', 'title', 'deposit_date', 'status', 'authors'])
+    expect(REQUIRED_FIELDS.status).toBe('Informe a situação.')
   })
 })
 
 describe('validateAssetForm', () => {
-  it('aponta os 4 obrigatórios no formulário vazio', () => {
-    expect(validateAssetForm(EMPTY_ASSET_FORM, TODAY)).toEqual(REQUIRED_FIELDS)
+  it('aponta os 4 obrigatórios do formulário vazio do cadastro (a situação já começa preenchida)', () => {
+    const { status: _status, ...expected } = REQUIRED_FIELDS
+    expect(validateAssetForm(EMPTY_ASSET_FORM, TODAY)).toEqual(expected)
+  })
+
+  it('exige a situação quando ela está vazia ou só com espaços', () => {
+    for (const status of ['', '  ']) {
+      expect(validateAssetForm(filledForm({ status }), TODAY)).toEqual({ status: 'Informe a situação.' })
+    }
   })
 
   it('trata campo só com espaços como vazio', () => {
@@ -135,6 +144,17 @@ describe('assetToForm', () => {
     expect(assetToForm({ ...asset, author_user_id: null, author_email: null }).author_email).toBe('')
   })
 
+  it('situação vazia ou só com espaços vira vazio', () => {
+    for (const status of ['', '  ', '\t']) {
+      expect(assetToForm({ ...asset, status }).status).toBe('')
+    }
+  })
+
+  it('situação com texto fica como gravada, mesmo com espaços nas pontas', () => {
+    expect(assetToForm({ ...asset, status: 'Em exame' }).status).toBe('Em exame')
+    expect(assetToForm({ ...asset, status: ' Deferida ' }).status).toBe(' Deferida ')
+  })
+
   it('ida e volta mantém o autor vinculado', () => {
     expect(toAssetPayload(assetToForm(asset)).author_email).toBe('joao.silva@instituicao.edu.br')
     expect(toAssetPayload(assetToForm({ ...asset, author_email: null })).author_email).toBeNull()
@@ -160,7 +180,7 @@ describe('statusOptions e isStatusOutsideList', () => {
   })
 
   it('sem valor, devolve a lista sugerida', () => {
-    for (const value of [undefined, null, '']) {
+    for (const value of [undefined, null, '', '  ']) {
       expect(statusOptions(value)).toEqual(ASSET_STATUSES)
       expect(isStatusOutsideList(value)).toBe(false)
     }
@@ -177,6 +197,10 @@ describe('statusOptions e isStatusOutsideList', () => {
 
   it('tem a dica do valor fora da lista', () => {
     expect(STATUS_OUTSIDE_LIST_HINT).toBe('Situação registrada fora da lista padrão; mantida até você escolher outra.')
+  })
+
+  it('tem o texto da opção vazia da edição', () => {
+    expect(STATUS_PLACEHOLDER).toBe('Selecione a situação')
   })
 })
 

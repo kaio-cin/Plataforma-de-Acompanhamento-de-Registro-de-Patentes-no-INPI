@@ -7,10 +7,11 @@ const AUTHOR_EMAIL_HINT = 'Opcional. O e-mail precisa ser de uma conta com perfi
 
 /**
  * Campos do formulário de ativo (cadastro e edição): os cards "Identificação" e
- * "Inventores / autores". `bind` vem de useAssetForm. `statusHint` e `authorHint` são opcionais;
+ * "Inventores / autores". `bind` vem de useAssetForm. `statusHint`, `statusPlaceholder` e
+ * `authorHint` são opcionais; `statusPlaceholder` acrescenta a opção vazia ao campo de situação, e
  * `authorHint` substitui a dica padrão do campo de autor.
  */
-export function AssetFormFields({ bind, statusOptions, statusHint, authorHint }) {
+export function AssetFormFields({ bind, statusOptions, statusHint, statusPlaceholder, authorHint }) {
   return (
     <>
       <Card title="Identificação">
@@ -38,6 +39,7 @@ export function AssetFormFields({ bind, statusOptions, statusHint, authorHint })
             label="Situação atual"
             required
             options={statusOptions}
+            placeholder={statusPlaceholder}
             hint={statusHint}
             {...bind('status')}
           />
