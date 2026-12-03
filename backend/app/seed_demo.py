@@ -7,7 +7,8 @@ Execute a partir da pasta backend:  python -m app.seed_demo [--autor-email E-MAI
 - Grava 4 ativos com título "[Demo] ...", 3 edições fictícias da RPI e 6 despachos. Os alertas são
   criados por alert_service.create_alerts_for, com "exige ação" e prazo do glossário.
 - Tudo é conferido antes de gravar, e a gravação é uma única transação: se algo falhar, nada fica
-  gravado. Rodar de novo não duplica ativos, edições, despachos nem alertas.
+  gravado. Rodar de novo não duplica ativos, edições, despachos nem alertas, e
+  também não cria alertas de despachos que já têm algum (quem chega depois não recebe os antigos).
 - Nunca altera nem apaga dados que não sejam da demonstração e não tem opção de reset. Não roda na
   subida da API (render.yaml).
 - Não envia e-mail. Por padrão, os alertas criados aqui ficam fora da fila de envio (email_sent=True):
@@ -313,8 +314,9 @@ def seed_demo(
             dispatches_created += 1
         elif dispatch.dispatch_code_id is None:
             dispatch.dispatch_code = code
-        # Chamado também nos despachos existentes: só cria o alerta de quem ainda não tem
-        # (um NIT cadastrado depois ou o autor vinculado agora).
+        # Chamado também nos despachos existentes, mas os alertas nascem uma única vez: despacho que já
+        # tem algum alerta não ganha outros. NIT e autor cadastrados ou vinculados depois da primeira
+        # execução não recebem os alertas antigos (rode o seed_demo com todos os usuários já criados).
         created = alert_service.create_alerts_for(db, dispatch)
         if not keep_emails_pending:
             for alert in created:

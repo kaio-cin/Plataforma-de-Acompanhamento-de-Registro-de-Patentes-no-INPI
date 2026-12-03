@@ -182,7 +182,7 @@ def seed_e2e(db: Session) -> E2eSeedResult:
             )
             db.add(dispatch)
             dispatches_created += 1
-        # Só cria o alerta de quem ainda não tem: rodar de novo não repete.
+        # Os alertas nascem uma única vez: despacho que já tem algum não ganha outros, então rodar de novo não repete.
         created = alert_service.create_alerts_for(db, dispatch)
         for alert in created:
             alert.email_sent = True  # fora da fila de e-mails
