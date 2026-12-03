@@ -195,13 +195,13 @@ Para a apresentação, `python -m app.seed_demo` grava um cenário pequeno, sem 
 Como funciona:
 
 - Não cria usuários. Os alertas vão para todos os usuários NIT já cadastrados. Com `--autor-email`, um usuário AUTOR já cadastrado é vinculado a dois ativos e também recebe os alertas deles.
-- Confere tudo antes de gravar e grava numa única transação: se algo falhar, nada fica gravado. Rodar de novo não duplica nada; só cria os alertas que faltam (por exemplo, de um NIT cadastrado depois).
+- Confere tudo antes de gravar e grava numa única transação: se algo falhar, nada fica gravado. Rodar de novo não duplica nada. Os alertas de um despacho nascem uma única vez: quem for cadastrado ou vinculado depois da primeira execução (um NIT novo, ou o autor passado em `--autor-email` só na segunda vez) **não recebe** os alertas da demonstração.
 - Para sem gravar se não houver NIT, se o autor não existir ou não for AUTOR, se um número da demonstração já pertencer a um ativo que não é da demonstração, ou se faltar código no glossário.
 - **Não envia e-mail.** Os alertas da demonstração ficam fora da fila de envio. Sem isso, a próxima execução do agendamento (inclusive a que roda cerca de 30 segundos depois de a API acordar) mandaria e-mails de processos fictícios para o NIT e para o autor, ou, sem SMTP, só os imprimiria nos logs. O comando mostra no fim uma prévia do e-mail de um alerta, que pode ser usada na apresentação. `--manter-emails-pendentes` deixa os alertas na fila; use só no banco local.
 - As edições 9001 a 9003 ficam acima da edição esperada pela data, então não atrapalham a coleta automática nem a recuperação de semanas perdidas. Elas aparecem no topo da lista de edições.
 - Em banco que não é SQLite, só grava com `--confirmar-banco NOME_DO_BANCO`. Sem essa opção, confere e mostra o banco em uso (sem a senha), mas não grava. O comando não roda na subida da API e não tem opção para apagar dados.
 
-No banco publicado, primeiro crie o usuário NIT e, se quiser mostrar a visão do autor, um usuário AUTOR (passo 4 da "Primeira publicação"). Depois, na pasta `backend`, com o `.venv` ativo:
+**Ordem importa.** Rode o `seed_demo` só depois de criar todos os usuários NIT e o usuário AUTOR, e já com `--autor-email`: quem chega depois não recebe os alertas da demonstração. No banco publicado, primeiro crie os usuários NIT e, se quiser mostrar a visão do autor, um usuário AUTOR (passo 4 da "Primeira publicação"). Depois, na pasta `backend`, com o `.venv` ativo:
 
 ```powershell
 $env:DATABASE_URL = "COLE-AQUI-A-EXTERNAL-DATABASE-URL"
