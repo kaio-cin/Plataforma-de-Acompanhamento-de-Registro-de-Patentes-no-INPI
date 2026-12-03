@@ -34,6 +34,52 @@ test.describe('Edição de ativo', () => {
     await expect(page.getByText('Situação registrada fora da lista padrão; mantida até você escolher outra.')).toBeVisible()
   })
 
+  // Nenhum seed grava ativo sem situação: o GET deste ativo devolve a resposta real com a situação trocada.
+  for (const [caso, status] of [
+    ['vazia', ''],
+    ['só com espaços', '  '],
+  ]) {
+    test(`situação ${caso}: pede a situação e não envia o formulário`, async ({ page }) => {
+      await login(page, NIT)
+      await openDetail(page, DISPOSITIVO)
+      const id = new URL(page.url()).pathname.split('/').pop()
+
+      // Só o GET deste ativo; a lista, a linha do tempo e os outros ativos seguem para a API.
+      await page.route(`**/api/assets/${id}`, async (route) => {
+        if (route.request().method() !== 'GET') return route.continue()
+        const response = await route.fetch()
+        const asset = await response.json()
+        await route.fulfill({ response, json: { ...asset, status } })
+      })
+      const puts = []
+      page.on('request', (request) => {
+        if (request.method() === 'PUT') puts.push(request.url())
+      })
+
+      await page.getByRole('link', { name: 'Editar ativo' }).click()
+      await expect(page).toHaveURL(/\/ativos\/\d+\/editar$/)
+
+      const select = page.getByLabel('Situação atual')
+      await expect(select).toHaveValue('')
+      await expect(select.locator('option:checked')).toHaveText('Selecione a situação')
+      await expect(select.locator('option[value=""]')).toBeDisabled()
+      await expect(page.getByText('Situação registrada fora da lista padrão; mantida até você escolher outra.')).toHaveCount(0)
+
+      await page.getByRole('button', { name: 'Salvar alterações' }).first().click()
+      await expect(page.getByText('Informe a situação.')).toBeVisible()
+      await expect(select).toHaveAttribute('aria-invalid', 'true')
+      await expect(page.getByRole('alert')).toHaveText('Revise os campos destacados.')
+      await expect(page).toHaveURL(/\/ativos\/\d+\/editar$/)
+
+      // Escolher uma situação apaga o erro. Não salva: o ativo continua como está no banco.
+      await select.selectOption('Em exame')
+      await expect(page.getByText('Informe a situação.')).toHaveCount(0)
+      await expect(select).toHaveAttribute('aria-invalid', 'false')
+
+      expect(puts).toEqual([])
+    })
+  }
+
   test('salvar volta ao detalhe com aviso e mantém a situação', async ({ page }) => {
     await login(page, NIT)
     await openEdit(page, DISPOSITIVO)
