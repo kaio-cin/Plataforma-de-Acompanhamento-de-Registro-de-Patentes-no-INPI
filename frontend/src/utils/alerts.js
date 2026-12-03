@@ -80,6 +80,18 @@ export function unreadLabel(count) {
 }
 
 /**
+ * Nome acessível do botão "Marcar como lido" de um alerta: "Marcar como lido: <ativo>, despacho <código>".
+ * Começa pelo texto visível do botão (WCAG 2.5.3), para funcionar com comando de voz. O título não é cortado:
+ * dois títulos parecidos cortados voltariam a ter o mesmo nome. Sem título ou código, usa só o que existe.
+ */
+export function markAsReadLabel(alert) {
+  const title = alert?.asset_title?.trim()
+  const code = alert?.dispatch_code?.trim()
+  const parts = [title, code && `despacho ${code}`].filter(Boolean)
+  return parts.length ? `Marcar como lido: ${parts.join(', ')}` : 'Marcar como lido'
+}
+
+/**
  * Caminho da tela de detalhe do ativo (/ativos/:id), com os dados e a linha do tempo.
  * Usado no título do ativo nos alertas, na carteira e em "Meus ativos".
  */

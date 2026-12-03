@@ -1,4 +1,5 @@
-// Tela de alertas (US12): sino com o contador de não lidos, abas e "Marcar como lido".
+// Tela de alertas (US12): sino com o contador de não lidos, abas e "Marcar como lido". O nome acessível de cada
+// botão traz o ativo e o despacho ("Marcar como lido: <título do ativo>, despacho <código>").
 // Os alertas vêm de backend/app/seed_e2e.py, gravado ao subir a API (ver playwright.config.js): o NIT tem
 // 5 alertas (3 exigem ação) e a autora, 2 (1 exige ação). Só o NIT marca alertas como lidos. Por isso os
 // não lidos do NIT são sempre conferidos em relação ao que a tela mostra (retries e --repeat-each rodam
@@ -128,7 +129,9 @@ test.describe('Alertas: marcar como lido', () => {
     const first = items(page).first()
     const title = await first.getByRole('link').textContent()
     const code = (await first.textContent()).match(/^\d+(?:\.\d+)*/)[0]
-    await first.getByRole('button', { name: 'Marcar como lido' }).click()
+    const markButton = first.getByRole('button', { name: /^Marcar como lido/ })
+    await expect(markButton).toHaveAccessibleName(`Marcar como lido: ${title}, despacho ${code}`)
+    await markButton.click()
 
     // Sem recarregar: o item sai da aba e o sino desconta.
     await expect(items(page)).toHaveCount(unread - 1)
@@ -141,7 +144,7 @@ test.describe('Alertas: marcar como lido', () => {
     await tab(page, 'Todos').click()
     const marked = alertItem(page, title, code)
     await expect(marked.getByText('Lido', { exact: true })).toBeVisible()
-    await expect(marked.getByRole('button', { name: 'Marcar como lido' })).toHaveCount(0)
+    await expect(marked.getByRole('button', { name: /^Marcar como lido/ })).toHaveCount(0)
     await expect(marked.getByText('Não lido', { exact: true })).toHaveCount(0)
 
     // A leitura foi gravada: depois de recarregar, continua lido.
@@ -153,9 +156,6 @@ test.describe('Alertas: marcar como lido', () => {
 
   // Os dois alertas da autora são do mesmo ativo (AgroTrack): só o código do despacho diferencia os botões.
   test('cada botão Marcar como lido diz de qual alerta se trata', async ({ page }) => {
-    // Problema conhecido: hoje todos os botões têm o mesmo nome. A marca sai junto com a correção.
-    test.fail()
-
     await login(page, AUTORA)
     await openAlerts(page, 2)
 

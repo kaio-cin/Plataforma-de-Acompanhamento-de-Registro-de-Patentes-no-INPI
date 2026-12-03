@@ -9,7 +9,7 @@ import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { Tabs } from '../components/ui/Tabs'
 import { useAlerts } from '../hooks/useAlerts'
-import { ALERT_TABS, assetPath, countAlertsByTab, deadlineInfo, filterAlerts } from '../utils/alerts'
+import { ALERT_TABS, assetPath, countAlertsByTab, deadlineInfo, filterAlerts, markAsReadLabel } from '../utils/alerts'
 import { formatDate, todayIso } from '../utils/format'
 
 const EMPTY_BY_TAB = {
@@ -138,6 +138,7 @@ export function AlertsPage() {
                         icon="check"
                         loading={Boolean(marking[alert.id])}
                         onClick={() => handleMarkAsRead(alert.id)}
+                        aria-label={markAsReadLabel(alert)}
                       >
                         Marcar como lido
                       </Button>
