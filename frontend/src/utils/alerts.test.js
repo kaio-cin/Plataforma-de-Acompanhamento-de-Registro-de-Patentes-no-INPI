@@ -6,6 +6,7 @@ import {
   daysBetween,
   deadlineInfo,
   filterAlerts,
+  markAsReadLabel,
   replaceAlert,
   startVisiblePolling,
   unreadBadgeText,
@@ -139,6 +140,60 @@ describe('sininho', () => {
     expect(unreadLabel(0)).toBe('Alertas: nenhum não lido')
     expect(unreadLabel(1)).toBe('Alertas: 1 não lido')
     expect(unreadLabel(3)).toBe('Alertas: 3 não lidos')
+  })
+})
+
+describe('markAsReadLabel', () => {
+  it('traz o ativo e o código do despacho, com ponto', () => {
+    expect(markAsReadLabel(alert({ asset_title: 'Processo de purificação de água por membranas', dispatch_code: '2.5' }))).toBe(
+      'Marcar como lido: Processo de purificação de água por membranas, despacho 2.5',
+    )
+  })
+
+  it('mantém o código numérico como publicado (zero à esquerda)', () => {
+    expect(markAsReadLabel(alert({ asset_title: 'AgroTrack', dispatch_code: '082' }))).toBe(
+      'Marcar como lido: AgroTrack, despacho 082',
+    )
+  })
+
+  it('começa pelo texto visível do botão (WCAG 2.5.3)', () => {
+    expect(markAsReadLabel(alert())).toMatch(/^Marcar como lido/)
+    expect(markAsReadLabel(alert({ asset_title: null, dispatch_code: null }))).toMatch(/^Marcar como lido/)
+  })
+
+  it('dá nomes diferentes a dois alertas do mesmo ativo', () => {
+    const first = markAsReadLabel(alert({ id: 1, dispatch_code: '090' }))
+    const second = markAsReadLabel(alert({ id: 2, dispatch_code: '082' }))
+    expect(first).not.toBe(second)
+  })
+
+  it('sem título nem código, fica só o texto do botão', () => {
+    expect(markAsReadLabel(alert({ asset_title: null, dispatch_code: null }))).toBe('Marcar como lido')
+    expect(markAsReadLabel(alert({ asset_title: undefined, dispatch_code: undefined }))).toBe('Marcar como lido')
+    expect(markAsReadLabel(alert({ asset_title: '  ', dispatch_code: '' }))).toBe('Marcar como lido')
+    expect(markAsReadLabel({})).toBe('Marcar como lido')
+  })
+
+  it('só com o título', () => {
+    expect(markAsReadLabel(alert({ dispatch_code: null }))).toBe('Marcar como lido: Patente da autora')
+  })
+
+  it('só com o código', () => {
+    expect(markAsReadLabel(alert({ asset_title: null }))).toBe('Marcar como lido: despacho 6.1')
+  })
+
+  it('nunca escreve "undefined" nem "null"', () => {
+    const variants = [
+      {},
+      { asset_title: null },
+      { dispatch_code: null },
+      { asset_title: undefined, dispatch_code: undefined },
+      { asset_title: null, dispatch_code: null },
+    ]
+    for (const overrides of variants) {
+      const label = markAsReadLabel(alert(overrides))
+      expect(label).not.toMatch(/undefined|null/)
+    }
   })
 })
 
