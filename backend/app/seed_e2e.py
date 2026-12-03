@@ -4,8 +4,9 @@ Execute a partir da pasta backend, logo depois do seed (o playwright.config.js f
 
     python -m app.seed --reset && python -m app.seed_e2e
 
-- Não cria usuários nem ativos: usa os de app/seed.py. Os despachos ficam em três ativos que os outros
-  specs não abrem (Purificação, AgroTrack e SIGA), então a carteira e as contagens deles não mudam.
+- Não cria usuários nem ativos: usa os de app/seed.py, então a carteira e as contagens dos outros specs
+  não mudam. Os despachos ficam em três ativos (Purificação, AgroTrack e SIGA), que os specs alertas e
+  detalhe-ativo abrem só para ler: os dados deles não podem mudar sem rever esses dois specs.
 - Grava 2 edições fictícias da RPI (9901 e 9902) e 5 despachos. Os alertas são criados por
   alert_service.create_alerts_for, com "exige ação" e prazo do glossário. Resultado: o NIT recebe 5 alertas
   (3 exigem ação), fernanda.costa recebe 2 (1 exige ação) e joao.silva recebe 1.
