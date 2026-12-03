@@ -150,6 +150,25 @@ test.describe('Alertas: marcar como lido', () => {
     await expect(bell(page)).toHaveAccessibleName(bellName(unread - 1))
     await expect(marked.getByText('Lido', { exact: true })).toBeVisible()
   })
+
+  // Os dois alertas da autora são do mesmo ativo (AgroTrack): só o código do despacho diferencia os botões.
+  test('cada botão Marcar como lido diz de qual alerta se trata', async ({ page }) => {
+    // Problema conhecido: hoje todos os botões têm o mesmo nome. A marca sai junto com a correção.
+    test.fail()
+
+    await login(page, AUTORA)
+    await openAlerts(page, 2)
+
+    const marks = page.getByRole('main').getByRole('button', { name: /^Marcar como lido/ })
+    await expect(marks).toHaveCount(2)
+    const names = await marks.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent.trim()),
+    )
+    expect(new Set(names).size, `nomes dos botões: ${names.join(' | ')}`).toBe(2)
+    await expect(alertItem(page, AGROTRACK, '082').getByRole('button')).toHaveAccessibleName(
+      /^Marcar como lido: .*despacho 082$/,
+    )
+  })
 })
 
 test.describe('Alertas: autora e detalhe do ativo', () => {
