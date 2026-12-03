@@ -3,7 +3,7 @@
 from datetime import date
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -137,10 +137,10 @@ def test_reprocessar_nao_duplica_alertas(
     assert _total_alerts(db_session) == 2
 
 
-def test_reprocessar_avisa_so_quem_ainda_nao_foi_avisado(
+def test_autor_vinculado_depois_nao_recebe_alertas_antigos(
     db_session: Session, users: dict[str, User], assets: list[Asset], edition: RpiEdition
 ) -> None:
-    dispatch = _dispatch(db_session, edition, assets[2])
+    dispatch = _dispatch(db_session, edition, assets[2])  # ativo sem autor vinculado
     create_alerts_for(db_session, dispatch)
     db_session.commit()
     assets[2].author_user = users["outro_autor"]
@@ -148,7 +148,50 @@ def test_reprocessar_avisa_so_quem_ainda_nao_foi_avisado(
 
     novos = create_alerts_for(db_session, dispatch)
 
-    assert _recipient_ids(novos) == {users["outro_autor"].id}
+    assert novos == []
+    assert _total_alerts(db_session) == 1
+    assert users["outro_autor"].id not in set(db_session.scalars(select(Alert.user_id)))
+
+
+def test_nit_cadastrado_depois_nao_recebe_alertas_antigos(
+    db_session: Session, users: dict[str, User], assets: list[Asset], edition: RpiEdition
+) -> None:
+    dispatch = _dispatch(db_session, edition, assets[2])
+    create_alerts_for(db_session, dispatch)
+    db_session.commit()
+    segundo_nit = User(email="nit2@teste.edu.br", hashed_password=hash_password("x"), role=UserRole.NIT)
+    db_session.add(segundo_nit)
+    db_session.commit()
+
+    novos = create_alerts_for(db_session, dispatch)
+
+    assert novos == []
+    assert _total_alerts(db_session) == 1
+
+
+def test_despacho_sem_nenhum_alerta_recebe(
+    db_session: Session, users: dict[str, User], assets: list[Asset], edition: RpiEdition
+) -> None:
+    dispatch = _dispatch(db_session, edition, assets[0])
+    assert _total_alerts(db_session) == 0
+
+    created = create_alerts_for(db_session, dispatch)
+
+    assert _recipient_ids(created) == {users["nit"].id, users["autora"].id}
+
+
+def test_despacho_que_perdeu_todos_os_alertas_volta_a_receber(
+    db_session: Session, users: dict[str, User], assets: list[Asset], edition: RpiEdition
+) -> None:
+    dispatch = _dispatch(db_session, edition, assets[0])
+    create_alerts_for(db_session, dispatch)
+    db_session.commit()
+    db_session.execute(delete(Alert).where(Alert.dispatch_id == dispatch.id))
+    db_session.commit()
+
+    created = create_alerts_for(db_session, dispatch)
+
+    assert _recipient_ids(created) == {users["nit"].id, users["autora"].id}
 
 
 def test_despacho_ainda_nao_gravado_tambem_gera_alertas(

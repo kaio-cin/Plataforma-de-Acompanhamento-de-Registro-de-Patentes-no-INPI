@@ -339,19 +339,22 @@ def test_rodar_de_novo_sem_autor_mantem_o_vinculo(db_session: Session, users: di
     assert _ativo(db_session, PROGRAMA_DO_AUTOR).author_user.email == AUTORA
 
 
-def test_nit_e_autor_cadastrados_depois_recebem_so_os_alertas_deles(
+def test_nit_e_autor_que_chegam_depois_nao_recebem_alertas_antigos(
     db_session: Session, users: dict[str, User], glossario: None
 ) -> None:
     _rodar(db_session)
+    antes = db_session.scalar(select(func.count()).select_from(Alert))
     novo_nit = User(email="nit2@teste.edu.br", hashed_password="x", role=UserRole.NIT)
     db_session.add(novo_nit)
     db_session.commit()
 
     segundo = _rodar(db_session, author_email=AUTORA)
 
-    assert segundo.alerts_created == 6 + 3
-    total = db_session.scalar(select(func.count()).select_from(Alert))
-    assert total == 6 * 2 + 3
+    assert segundo.alerts_created == 0
+    assert db_session.scalar(select(func.count()).select_from(Alert)) == antes
+    donos = set(db_session.scalars(select(Alert.user_id)))
+    assert novo_nit.id not in donos
+    assert users["autora"].id not in donos
 
 
 def test_falha_no_meio_nao_deixa_nada_gravado(
